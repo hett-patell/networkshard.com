@@ -1,15 +1,19 @@
 ---
-title: "Five Findings That Looked Small Until I Followed the State"
-description: "Field notes on response handling, OTP controls, wallet state, and upload boundaries—and on the evidence needed to distinguish client behavior from server-side impact."
+title: "My Wallet Balance Changed. Did I Actually Have the Money?"
+description: "My test account started with an empty wallet. The balance on my screen went up, and I still can’t tell you if I could have spent any of it."
 date: 2025-07-19
 category: "research"
 tags: ["business-logic", "otp", "file-upload"]
 readTime: "8 min read"
 ---
 
-Four test threads started with small discrepancies: an OTP endpoint kept answering, a wallet rejected a request but the browser continued after its response changed, an SVG upload path accepted active content, and a phone-verification UI trusted a success-shaped reply. Following each transition showed which effects were visible in the client, which reached the server, and which still needed proof.
+There's a screenshot I wish I'd taken. It's the one *after* logging back in.
 
-Shah Kaif collaborated with me on the original assessment. The work used my own test account on a redacted virtual-assistance and job-matching platform. Values and routes below are inert, and reconstructed traffic is labelled accordingly.
+I could see the change in my wallet on the page in front of me. Would it still be there if I closed the browser and came back tomorrow? I went looking through my notes for the answer. No luck.
+
+Shah Kaif and I were looking at a platform that matched people with virtual assistants and jobs. I used my own test account. A similar question kept coming up, even in parts of the app that had nothing to do with money: who decided that something had worked?
+
+I've left the platform out, replaced the routes and values with dummy ones, and marked the requests I had to reconstruct.
 
 ## 1. OTP attempts without an observed throttle
 
@@ -88,7 +92,7 @@ The test account showed a zero balance.
 
 ![Wallet UI showing zero balance for the test account and exposing the wallet request action](/images/blog/business-logic-broken/1_X1WTxTOoDBUhR-gQQ3KS4Q.webp)
 
-*Baseline wallet state: zero balance with a visible request workflow. The exposed interface matters because the product offered a wallet action before checking whether funds were available.*
+*My starting balance. At least the maths was going to be easy.*
 
 I entered an amount greater than that balance. The server rejected the operation with an insufficient-balance response.
 
@@ -116,7 +120,7 @@ Content-Type: application/json
 
 ![Intercepted insufficient-balance response from the wallet request endpoint](/images/blog/business-logic-broken/1_-jCinslcxVfUcUe5HnmM3w.webp)
 
-*The captured server rejection. The actual server decision—insufficient funds—was correct. The problem came next: tampering with what the browser saw.*
+*“Insufficient wallet balance.” Fair enough.*
 
 I changed only what the browser received: `400 Bad Request` became `200 OK`, and the error body was removed. That did not alter the original server decision. It made the client continue and issue a second, transaction-shaped request.
 
@@ -353,8 +357,10 @@ success-shaped reply + verified badge in current UI
 
 ## The common lesson: ask who owns the state
 
-These threads did not all reach the same evidentiary depth. OTP testing showed missing visible throttling, not takeover. The wallet and phone flows reached success-shaped server responses and changed the current UI, but lack independent persistence checks. SVG reached controlled execution in one rendering context.
+Looking back, the SVG is the easiest one to write about. I can tell you exactly where it ran. For the OTP I can tell you how the app responded while I was testing, but I never got into another account.
 
-The shared root cause is misplaced authority: the client could influence decisions or objects that the server should derive. The shared testing improvement is equally concrete. After every apparent success, use a clean session or independent read to ask what persisted; verify the exact actor, object, transition, and downstream effect; then stop at the last proved boundary.
+The wallet and the phone number are the ones that still bother me. I have a reply from the server and a page that agrees with it. Of course they agree. Where do you think the page got its information?
 
-The surviving record does not establish acknowledgement, remediation, or retest. The fixes and regression cases above are therefore requirements for the affected trust boundaries, not claims about what the platform later deployed.
+I'd happily trade a few of those screenshots for one fresh read of my account.
+
+I don't have an acknowledgement or a retest from the platform, so the fixes above are what I'd want to see, not a list of changes they shipped.

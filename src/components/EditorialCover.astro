@@ -1,0 +1,71 @@
+---
+import type { EditorialCover } from '../lib/blogEditorial';
+
+interface Props { cover: EditorialCover; }
+const { cover } = Astro.props;
+---
+
+<svg class={cover} viewBox="0 0 320 168" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+  <path d="M12 19h14m-7-7v14m275-7h14m-7-7v14M12 149h14m-7-7v14m275-7h14m-7-7v14" opacity=".45" stroke-width="1" />
+  {cover === 'tenants' && (
+    <g>
+      <defs>
+        <pattern id="tenant-cells" width="12" height="12" patternUnits="userSpaceOnUse" x="126" y="42">
+          <rect x="2" y="2" width="8" height="8" rx="1" fill="currentColor" opacity=".5" stroke="none" />
+        </pattern>
+      </defs>
+      <path d="M91 84l28-48h168v96H119z" fill="currentColor" opacity=".09" stroke="none" />
+      <path d="M92 84l27-48h168v96H119z" stroke-width="1" stroke-dasharray="3 3" />
+      <rect x="126" y="42" width="156" height="84" fill="url(#tenant-cells)" stroke="none" />
+      <rect x="200" y="80" width="8" height="8" rx="1" fill="var(--foreground)" stroke="none" />
+      <rect x="35" y="28" width="62" height="112" rx="10" fill="var(--paper)" stroke-width="3" />
+      <path d="M56 35h20m-17 97h14" stroke-width="3" stroke-linecap="round" />
+      <rect x="51" y="69" width="30" height="30" rx="7" fill="currentColor" />
+      <path d="M56 84h20m-16-6v12m12-12v12" stroke="var(--paper)" stroke-width="3" />
+    </g>
+  )}
+  {cover === 'dashboard' && (
+    <g>
+      <rect x="41" y="21" width="238" height="126" rx="5" fill="var(--paper)" />
+      <path d="M41 41h238m-220 84h202" />
+      <path d="M52 31h3m4 0h3m4 0h3" stroke-width="3" />
+      <path d="M59 64h202M59 84h202M59 104h202" stroke-width="1" stroke-dasharray="3 3" opacity=".5" />
+      <path d="M80 125v-9h56v9m48 0V56h56v69" fill="currentColor" />
+      <g text-anchor="middle" font-size="25" font-weight="700" stroke="none">
+        <text x="108" y="107" fill="currentColor">7</text>
+        <text x="212" y="98" fill="var(--paper)">54</text>
+      </g>
+      <g text-anchor="middle" font-size="11" letter-spacing="1" fill="currentColor" stroke="none">
+        <text x="108" y="139">UI</text>
+        <text x="212" y="139">DB</text>
+      </g>
+    </g>
+  )}
+  {cover === 'film' && (
+    <g>
+      <g transform="rotate(-9 116 82)">
+        <rect x="48" y="28" width="136" height="108" fill="var(--paper)" />
+        <rect x="57" y="37" width="118" height="79" fill="currentColor" opacity=".13" />
+        <circle cx="84" cy="61" r="11" fill="currentColor" />
+        <path d="M57 107l30-26 18 16 31-40 39 42v17H57z" fill="currentColor" />
+        <text x="58" y="130" font-size="12" font-weight="700" fill="currentColor" stroke="none">.jpg</text>
+      </g>
+      <g transform="rotate(8 206 95)">
+        <rect x="132" y="48" width="148" height="94" fill="currentColor" />
+        <path d="M137 55h140m-140 80h140" stroke="var(--paper)" stroke-dasharray="8 6" stroke-width="6" />
+        <path d="M132 63h148M132 127h148M159 63v64m94-64v64" stroke="var(--paper)" />
+        <path d="M195 77l30 18-30 18z" fill="var(--paper)" />
+      </g>
+    </g>
+  )}
+</svg>
+
+<style>
+  svg {
+    --paper: var(--background);
+    width: 100%;
+    color: var(--primary);
+  }
+  .tenants { color: color-mix(in srgb, #b56736 72%, var(--foreground)); }
+  .film { color: color-mix(in srgb, #7774ac 72%, var(--foreground)); }
+</style>

@@ -1,208 +1,90 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import SocialLinks from '../components/SocialLinks.astro';
+import TopicGraph from '../components/TopicGraph.astro';
 import { getPostSlug, getPublishedPosts } from '../lib/posts';
 import { personSchema, websiteSchema } from '../lib/jsonld';
 import { computeReadTime } from '../lib/readTime';
 
 const posts = await getPublishedPosts();
-const latestPost = posts[0] || null;
-const latestReadTime = latestPost ? computeReadTime(latestPost.body ?? '', latestPost.data.readTime) : '';
-const latestPostDescription = latestPost?.data.description?.trim() || '';
-const ogImage = `${Astro.site}og/home.png`;
-
+const latest = posts[0];
+const month = (date: Date) => date.toISOString().slice(0, 7).replace('-', ' · ');
 const projects = [
-  {
-    name: 'ShardC2',
-    href: '/shardc2',
-    type: 'Red team infrastructure',
-    description: 'A policy-aware command-and-control framework with RBAC, audit logs, encrypted payloads, and operational safety controls.',
-  },
-  {
-    name: 'ShardLure',
-    href: '/shardlure',
-    type: 'Threat intelligence',
-    description: 'An SSH honeypot that clusters bot behavior, classifies intent, and exports indicators as STIX 2.1.',
-  },
-  {
-    name: 'ShardFlow',
-    href: '/shardflow',
-    type: 'Network research',
-    description: 'A Linux layer-2 workbench for discovering devices and applying per-target traffic policy in authorized labs.',
-  },
-];
-
-const credentials = [
-  ['Recognition', 'CERT-In Hall of Fame', 'September & October 2025'],
-  ['Certification', 'CRTA', 'Certified Red Team Analyst'],
-  ['Labs', 'TryHackMe top 8%', '@hettt'],
+  ['shardlure', 'SSH honeypot and threat intelligence'],
+  ['shardflow', 'Linux network workbench'],
+  ['shardpass', 'local-first authenticator'],
 ];
 ---
 
-<BaseLayout
-  title="Het Patel — Cybersecurity Engineer"
-  description="Het Patel — Cybersecurity Engineer specializing in penetration testing, VAPT, vulnerability assessment, red teaming, and security research."
-  image={ogImage}
-  jsonLd={[personSchema(), websiteSchema()]}
->
-  <div class="editorial-home">
-    <section class="intro" aria-labelledby="intro-title">
-      <p class="eyebrow">Het Patel · Cybersecurity Engineer</p>
-      <div class="intro-grid">
-        <h1 id="intro-title">Trust nothing.<br /><span>Test everything.</span></h1>
-        <figure class="portrait">
-          <img class="portrait-light" src="/photo.webp" alt="Portrait of Het Patel" width="832" height="832" loading="eager" fetchpriority="high" decoding="async" />
-          <img class="portrait-dark" src="/photo-dark.webp" alt="" width="832" height="832" loading="eager" decoding="async" aria-hidden="true" />
-          <figcaption>Ahmedabad, India · Inventyv</figcaption>
-        </figure>
-        <div class="intro-body">
-          <p class="lede">
-            I build and test security systems across web applications, infrastructure, and adversary simulation—then document what survives contact with reality.
-          </p>
-          <nav class="intro-links" aria-label="Explore the site">
-            <a href="/blog">Read the writing <span aria-hidden="true">↗</span></a>
-            <a href="/projects">View all projects <span aria-hidden="true">↗</span></a>
-            <a href="/about">About Het <span aria-hidden="true">↗</span></a>
-          </nav>
-        </div>
-      </div>
+<BaseLayout title="Het Patel — Cybersecurity Engineer" image={`${Astro.site}og/home.png`} jsonLd={[personSchema(), websiteSchema()]}>
+  <div class="home">
+    <header>
+      <h1>het patel</h1>
+      <img class="portrait light" src="/photo.webp" alt="Portrait of Het Patel" width="832" height="832" />
+      <img class="portrait dark" src="/photo-dark.webp" alt="Portrait of Het Patel" width="832" height="832" />
+      <p>cybersecurity engineer in ahmedabad. i build security tools and write about what breaks. sometimes it’s my own dashboard.</p>
+    </header>
+
+    {latest && <section class="latest" aria-labelledby="latest">
+      <h2 id="latest">latest</h2>
+      <a href={`/blog/${getPostSlug(latest)}`}>
+        <h3>{latest.data.title}</h3>
+        <div class="meta"><time datetime={latest.data.date.toISOString()}>{month(latest.data.date)}</time> · {computeReadTime(latest.body ?? '', latest.data.readTime)}</div>
+        <p>{latest.data.description} <span>keep reading →</span></p>
+      </a>
+    </section>}
+
+    <TopicGraph posts={posts} />
+
+    <section aria-labelledby="projects">
+      <h2 id="projects">projects</h2>
+      <ul>
+        {projects.map(([slug, summary]) => <li><a class="row" href={`/${slug}`}><strong>{slug}</strong><span>{summary}</span></a></li>)}
+      </ul>
+      <a class="more" href="/projects">all projects →</a>
     </section>
 
-    <section class="latest" aria-labelledby="latest-heading">
-      <header class="section-heading">
-        <h2 id="latest-heading">Latest writing</h2>
-        <a href="/blog">Archive <span aria-hidden="true">→</span></a>
-      </header>
-      {latestPost ? (
-        <article class="latest-row">
-          <div class="latest-meta">
-            <time datetime={latestPost.data.date.toISOString()}>
-              {latestPost.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-            </time>
-            {latestReadTime && <span>{latestReadTime}</span>}
-          </div>
-          <div>
-            <h3><a href={`/blog/${getPostSlug(latestPost)}`}>{latestPost.data.title}</a></h3>
-            {latestPostDescription && <p>{latestPostDescription}</p>}
-          </div>
-          <a class="row-arrow" href={`/blog/${getPostSlug(latestPost)}`} aria-label={`Read ${latestPost.data.title}`}><span aria-hidden="true">↗</span></a>
-        </article>
-      ) : (
-        <p class="empty-state">New field notes are in progress.</p>
-      )}
-    </section>
-
-    <section aria-labelledby="work-heading">
-      <header class="section-heading">
-        <h2 id="work-heading">Selected security work</h2>
-        <a href="/projects">All projects <span aria-hidden="true">→</span></a>
-      </header>
-      <ol class="project-list">
-        {projects.map((project, index) => (
-          <li>
-            <a href={project.href}>
-              <span class="project-index">0{index + 1}</span>
-              <span class="project-copy"><strong>{project.name}</strong><small>{project.type}</small><span>{project.description}</span></span>
-              <span class="row-arrow" aria-hidden="true">↗</span>
-            </a>
-          </li>
-        ))}
+    {posts.length > 0 && <section aria-labelledby="writing">
+      <h2 id="writing">writing</h2>
+      <ol>
+        {posts.map(post => <li>
+          <a class="row" href={`/blog/${getPostSlug(post)}`}>
+            <time datetime={post.data.date.toISOString()}>{month(post.data.date)}</time>
+            <span>{post.data.title}</span>
+          </a>
+        </li>)}
       </ol>
-    </section>
-
-    <section class="research" aria-labelledby="research-heading">
-      <header class="section-heading"><h2 id="research-heading">Research & credentials</h2></header>
-      <div class="research-grid">
-        <div class="research-note">
-          <p class="eyebrow">Current practice</p>
-          <p>Penetration testing, vulnerability validation, security research, and Linux-first defensive engineering.</p>
-          <a href="/about">Experience and research <span aria-hidden="true">→</span></a>
-        </div>
-        <dl class="credential-list">
-          {credentials.map(([label, title, detail]) => (
-            <div>
-              <dt>{label}</dt>
-              <dd><strong>{title}</strong><span>{detail}</span></dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-
-    <section class="contact" aria-labelledby="contact-heading">
-      <div>
-        <p class="eyebrow">Contact</p>
-        <h2 id="contact-heading">Have a system worth testing?</h2>
-        <p>For security work, research, or a thoughtful technical conversation.</p>
-      </div>
-      <SocialLinks />
-    </section>
+    </section>}
   </div>
 </BaseLayout>
 
 <style>
-  .editorial-home { width: 100%; max-width: 56rem; margin-inline: auto; padding: clamp(2rem, 6vw, 5.5rem) 0 4rem; }
-  .intro { padding-bottom: clamp(4rem, 9vw, 7rem); }
-  .intro-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(14rem, 27vw, 18rem); align-items: center; gap: 1.5rem clamp(2rem, 5vw, 4rem); margin-top: 1.15rem; }
-  .eyebrow, .section-heading h2 { margin: 0; font-size: .7rem; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: var(--muted-foreground); }
-  h1 { margin: 0; max-width: 13ch; align-self: center; font-size: clamp(2.35rem, 5vw, 4.05rem); font-weight: 750; letter-spacing: -.055em; line-height: .98; }
-  h1 span { color: var(--primary-text, var(--primary)); }
-  .intro-body { grid-column: 1 / -1; padding-top: .5rem; }
-  .lede { margin: 0; width: 100%; max-width: none; color: var(--muted-foreground); font-size: clamp(.95rem, 1.8vw, 1.1rem); line-height: 1.75; }
-  .intro-links { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; margin-top: 2rem; }
-  .intro-links a, .section-heading a, .research-note a { color: var(--foreground); font-size: .78rem; text-decoration: none; }
-  .intro-links a:hover, .section-heading a:hover, .research-note a:hover { color: var(--primary-text, var(--primary)); }
-  .portrait { margin: 0; }
-  .portrait img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 22%; filter: grayscale(1); border-bottom: 1px solid var(--border); }
-  .portrait-dark { display: none; }
-  :global([data-theme="dark"]) .portrait-light { display: none; }
-  :global([data-theme="dark"]) .portrait-dark { display: block; }
-  .portrait figcaption { margin-top: .65rem; color: var(--muted-foreground); font-size: .65rem; line-height: 1.4; }
-  section + section { margin-top: clamp(4rem, 9vw, 7rem); }
-  .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: .85rem; border-bottom: 1px solid var(--border); }
-  .latest-row { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: 1.5rem; align-items: start; padding: 1.5rem 0; border-bottom: 1px solid var(--border); }
-  .latest-meta { display: flex; flex-direction: column; gap: .3rem; color: var(--muted-foreground); font-size: .68rem; }
-  .latest-row h3 { margin: 0; font-size: clamp(1.1rem, 2.5vw, 1.45rem); line-height: 1.3; }
-  .latest-row h3 a { color: inherit; text-decoration: none; }
-  .latest-row h3 a:hover { color: var(--primary-text, var(--primary)); }
-  .latest-row p { margin: .65rem 0 0; color: var(--muted-foreground); font-size: .82rem; line-height: 1.65; }
-  .row-arrow { color: var(--muted-foreground); text-decoration: none; }
-  .empty-state { padding: 1.5rem 0; border-bottom: 1px solid var(--border); color: var(--muted-foreground); }
-  .project-list { margin: 0; padding: 0; list-style: none; }
-  .project-list li { border-bottom: 1px solid var(--border); }
-  .project-list a { display: grid; grid-template-columns: 3rem 1fr auto; gap: 1rem; align-items: start; padding: 1.5rem 0; color: inherit; text-decoration: none; }
-  .project-list a:hover strong, .project-list a:hover .row-arrow { color: var(--primary-text, var(--primary)); }
-  .project-index { color: var(--muted-foreground); font-size: .7rem; }
-  .project-copy { display: grid; grid-template-columns: minmax(8rem, .5fr) 1fr; gap: .25rem 1.5rem; }
-  .project-copy strong { font-size: 1rem; transition: color .15s ease; }
-  .project-copy small { grid-column: 1; color: var(--muted-foreground); font-size: .67rem; }
-  .project-copy > span { grid-column: 2; grid-row: 1 / span 2; color: var(--muted-foreground); font-size: .78rem; line-height: 1.6; }
-  .research-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(2rem, 7vw, 5rem); padding-top: 1.5rem; }
-  .research-note > p:not(.eyebrow) { margin: .9rem 0 1.3rem; color: var(--muted-foreground); font-size: .86rem; line-height: 1.7; }
-  .credential-list { margin: 0; }
-  .credential-list > div { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding: 0 0 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
-  .credential-list dt { color: var(--muted-foreground); font-size: .68rem; }
-  .credential-list dd { margin: 0; display: flex; flex-direction: column; gap: .25rem; }
-  .credential-list strong { font-size: .84rem; }
-  .credential-list span { color: var(--muted-foreground); font-size: .7rem; }
-  .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: end; padding: 2rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  .contact h2 { margin: .8rem 0; font-size: clamp(1.45rem, 4vw, 2.3rem); letter-spacing: -.04em; line-height: 1.1; }
-  .contact p:not(.eyebrow) { margin: 0; color: var(--muted-foreground); font-size: .8rem; line-height: 1.6; }
-  @media (max-width: 640px) {
-    .editorial-home { padding-top: 1.5rem; }
-    .intro { padding-bottom: 3.5rem; }
-    .intro > .eyebrow { max-width: 100%; font-size: .58rem; letter-spacing: .07em; line-height: 1.5; }
-    .intro-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-top: 1rem; }
-    h1 { width: 100%; max-width: none; align-self: auto; font-size: clamp(1.85rem, 9vw, 2.25rem); letter-spacing: -.055em; line-height: 1.05; text-align: left; overflow-wrap: normal; }
-    .portrait { grid-row: 2; width: min(14rem, 72vw); text-align: left; }
-    .portrait figcaption { text-align: left; }
-    .intro-body { grid-column: 1; grid-row: 3; padding-top: .25rem; }
-    .intro-links { justify-content: flex-start; gap: .75rem 1.1rem; margin-top: 1.5rem; }
-    .latest-row { grid-template-columns: 1fr auto; gap: 1rem; }
-    .latest-meta { grid-column: 1 / -1; flex-direction: row; gap: 1rem; }
-    .project-copy { grid-template-columns: 1fr; }
-    .project-copy > span, .project-copy small { grid-column: 1; grid-row: auto; }
-    .research-grid, .contact { grid-template-columns: 1fr; }
-    .contact { align-items: start; }
+  .home { padding-top:1.5rem; font-size:clamp(.9rem, 2vw, 1.04rem); letter-spacing:-.035em; line-height:1.65; }
+  header { display:grid; grid-template-columns:1fr 26%; column-gap:4%; align-content:center; margin-bottom:2.8rem; }
+  h1 { align-self:end; }
+  .portrait { grid-area:1 / 2 / 3; align-self:center; width:100%; height:auto; }
+  .dark, :global([data-theme="dark"]) .light { display:none; }
+  :global([data-theme="dark"]) .dark { display:block; }
+  h1, h3 { font-size:clamp(1.25rem, 3.4vw, 1.6rem); font-weight:650; line-height:1.32; letter-spacing:-.055em; text-wrap:balance; }
+  header p { max-width:60ch; margin-top:.55rem; }
+  p, time, .meta, h2, ul span { color:var(--muted-foreground); }
+  p { hyphens:none; }
+  h2, .meta, time, .more { font-size:.9em; }
+  h2 { margin-bottom:1rem; }
+  section:not(.latest) { padding-top:2rem; margin-top:2rem; border-top:1px solid var(--border); }
+  .latest a { display:block; }
+  .meta { margin:.65rem 0; }
+  .latest span { white-space:nowrap; color:var(--foreground); }
+  .row { display:grid; grid-template-columns: 10ch minmax(0,1fr); align-items:baseline; gap:1.2rem; padding:.38rem 0; }
+  strong { font-weight:550; }
+  .more { display:inline-block; margin-top:1rem; }
+  .latest a:hover span, ol a:hover span, ul a:hover strong, .more:hover { text-decoration:underline; text-underline-offset:.23em; }
+  @media(max-width:540px) {
+    .home { padding-top:1rem; }
+    header { grid-template-columns:1fr 6rem; }
+    h1 { align-self:center; }
+    .portrait { grid-row:1; }
+    header p { grid-column:1 / -1; }
+    .row { grid-template-columns:8.7ch minmax(0,1fr); gap:.7rem; padding:.55rem 0; }
+    time { font-size:.79em; }
   }
 </style>

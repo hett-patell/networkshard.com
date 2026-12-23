@@ -6,10 +6,16 @@ const project = getShardProject("shardtune")!;
 ---
 
 <ShardProjectLayout project={project}>
-  <!-- ShardTune-specific: mock popup preview -->
+  <section slot="story" class="border-b border-border py-8 md:py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Playback now, listening patterns later</h2>
+    <div class="mt-4 grid gap-5 text-sm leading-7 text-muted-foreground md:grid-cols-2">
+      <p>Skipping a track takes a second. Spotting a late-night listening habit takes a history. ShardTune puts playback controls in the extension popup and gives longer views, like the listening heatmap, a separate dashboard.</p>
+      <p>The extension talks directly to Spotify and calculates listening patterns locally. That removes the need for a separate analytics server, at the cost of an extra setup step: each listener brings a Spotify client ID. Live playback controls still depend on Spotify.</p>
+    </div>
+  </section>
   <section>
     <h2 class="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/60 mb-4">
-      Preview
+      Popup preview · illustrative data
     </h2>
     <div class="bento-card overflow-hidden p-0">
       <div class="flex items-center gap-1.5 border-b border-border bg-muted/40 px-4 py-2.5">

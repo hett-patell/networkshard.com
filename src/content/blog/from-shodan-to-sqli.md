@@ -1,25 +1,25 @@
 ---
 title: "From an Exposed Service to an Unresolved SQL Injection Lead"
-description: "An evidence-bounded reconstruction of a Shodan lead that historical notes associated with SQL injection, but surviving artifacts cannot independently confirm."
+description: "My old notes said SQL injection. Could I prove it from what I kept? I went back through the evidence and came up short."
 date: 2025-08-28
 category: "research"
 tags: ["sql-injection", "shodan", "pentesting"]
 readTime: "6 min read"
 ---
 
-One Shodan result sent Shah Kaif and me through an Apache service, an open directory, a login form, a MySQL error, and finally an internal-looking dashboard.
+I have a screenshot of a MySQL error. I also have one of a dashboard. Put them next to each other and you can probably guess what I thought happened.
 
-That is the historical sequence. The screenshots preserve visible points along it, while the requests below are sanitized reconstructions from the old notes rather than byte-for-byte traffic. The distinction matters: an artifact can show what the browser displayed at one moment without proving authorization, backend control, data access, or the present state of the service.
+Now try writing the bit between the two screenshots.
+
+Shah Kaif and I got here from a Shodan result. I still have our notes and the pictures, but not the original traffic. I've reconstructed the requests below and changed the identifying details. There's a limit to what I can recover that way, including whether we had permission, what access we had, and what the service looks like today.
 
 ## 1. The Shodan lead
 
-The first signal was an indexed HTTP service with an Apache banner and an older-looking version string. Shodan was useful because it put service metadata in front of us; it did not tell us who owned the host, whether testing was authorized, whether the banner was current, or whether the application had SQL injection.
-
-The version string was a triage clue, not the vulnerability. My early mistake was letting "old Apache" frame the rest of the investigation. Nothing retained connects that banner to the later input-handling behavior, and updating Apache alone would not repair unsafe application SQL.
+The first thing I noticed was the Apache version. It looked old, and I gave it far too much space in my notes. I don't even know if the banner was current. I certainly can't connect it to what the application did later.
 
 ![Captured Shodan result showing Apache HTTP service metadata and banner for the investigated host](/images/blog/from-shodan-to-sqli/1_Cl2IrfAiJoOR9jfZf-maWA.webp)
 
-*Shodan service metadata captured at the time of the investigation. The banner identified an Apache HTTP service and version string — a triage lead, not proof of ownership, authorization, patch status, exploitability, or SQL injection.*
+*The version string that got my attention.*
 
 ## 2. From the HTTP service to a directory
 
@@ -27,7 +27,7 @@ Opening the HTTP service rendered a directory index. Named entries and nested fo
 
 ![Exposed directory index rendered by the investigated HTTP service, showing named entries and folder structure](/images/blog/from-shodan-to-sqli/1_VWcHFyy6JiBbMCnefzWX5w.webp)
 
-*Directory listing observed after navigating to the indexed HTTP service. Named entries and nested folders were visible. This proved an exposed directory index — not sensitive-file access, database access, or that every listed path reached the login handler.*
+*I could see the directory listing. I don't have evidence of access to any sensitive files.*
 
 We checked several visible application directories and repeatedly landed on the same login interface. That was a useful convergence point. It was not evidence of valid credentials or a bypass.
 
@@ -165,4 +165,4 @@ The application owner should treat the query construction as the primary code de
 
 A focused regression test should submit the ordinary invalid login, the single-quote variation, reserved SQL comment characters, and long Unicode input. Every case should return the same generic failure, create no authenticated session, emit no query or filesystem path, and leave server-side records unchanged. A separate server configuration test should confirm that directory requests no longer enumerate contents.
 
-Shodan found the door. The directory exposed the route. The quote exposed a likely unsafe query boundary. The dashboard artifacts made the historical sequence serious enough to report—but they do not license a larger story about data access than the evidence can carry.
+So, did we get in? I can't tell you that from these screenshots. That's a frustrating answer to give about my own work, but it's the one I'd give if somebody else sent me the same two pictures.

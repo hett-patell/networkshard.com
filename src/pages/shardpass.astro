@@ -6,7 +6,13 @@ const project = getShardProject("shardpass")!;
 ---
 
 <ShardProjectLayout project={project}>
-  <!-- ShardPass-specific: security architecture -->
+  <section slot="story" class="border-b border-border py-8 md:py-10">
+    <h2 class="text-2xl font-semibold tracking-tight">Choosing the right account at sign-in</h2>
+    <div class="mt-4 grid gap-5 text-sm leading-7 text-muted-foreground md:grid-cols-2">
+      <p>When several accounts share a service, finding the right code can take longer than typing it. ShardPass uses the current domain to suggest matching accounts in a chip beside the form. The domain narrows the list; the user still knows which account they need.</p>
+      <p>The vault lives in the browser by default. That keeps everyday use independent of a sync service, but losing the browser profile can mean losing the vault. A backup or optional encrypted Ente Auth sync gives users a way to move between devices.</p>
+    </div>
+  </section>
   <section>
     <h2 class="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/60 mb-4">
       Security Architecture
@@ -18,7 +24,7 @@ const project = getShardProject("shardpass")!;
         { label: "TOTP Standard", value: "RFC 6238 (time-based)" },
         { label: "HOTP Standard", value: "RFC 4226 (counter-based)" },
         { label: "Optional Sync", value: "E2EE via SRP + libsodium" },
-        { label: "Data Location", value: "Local-only (chrome.storage)" },
+        { label: "Default storage", value: "Local (chrome.storage)" },
       ].map((item) => (
         <div class="bento-card p-4">
           <div class="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/60">{item.label}</div>

@@ -1,38 +1,241 @@
 ---
 import type { MarkdownHeading } from 'astro';
-interface Props { headings: MarkdownHeading[]; }
-const { headings } = Astro.props;
+interface Props {
+  headings: MarkdownHeading[];
+  title: string;
+  readTime: string;
+}
+const { headings, title, readTime } = Astro.props;
 function clean(text: string): string {
   return text.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}\u{2122}\u{2139}\u{2328}\u{23CF}\u{23E9}-\u{23FA}\u{24C2}\u{25AA}-\u{25FE}]/gu, '').replace(/\s+/g, ' ').replace(/^[\s:·•—–-]+|[\s:·•—–-]+$/g, '').trim();
 }
-const items = headings.filter((h) => h.depth === 2 || h.depth === 3).map((h) => ({ ...h, label: clean(h.text) })).filter((h) => h.label);
-const show = items.length >= 3;
+const items = headings
+  .filter(({ depth }) => depth === 2 || depth === 3)
+  .map(({ depth, slug, text }) => ({ depth, slug, label: clean(text) || text }));
 ---
 
-{show && (
-  <details class="toc" open>
-    <summary><span>Contents</span><span class="indicator" aria-hidden="true">+</span></summary>
-    <nav aria-label="Table of contents">
+<details class="toc">
+  <summary hidden={!items.length}>
+    Contents <span aria-hidden="true">+</span>
+  </summary>
+  <nav aria-label="Table of contents">
+    <a class="toc-title" href="#post-title">{title}<span>{readTime}</span></a>
+    <div class="toc-sections">
       <ol>
-        {items.map((heading, index) => (
-          <li class:list={{ nested: heading.depth === 3 }}>
-            <a href={`#${heading.slug}`}><span>{String(index + 1).padStart(2, '0')}</span><span>{heading.label}</span></a>
+        {items.map(({ depth, slug, label }) => (
+          <li class:list={{ nested: depth === 3 }}>
+            <a href={`#${slug}`}>{label}</a>
           </li>
         ))}
       </ol>
-    </nav>
-  </details>
-)}
+    </div>
+  </nav>
+</details>
+
+<script>
+  const toc = document.querySelector<HTMLDetailsElement>('.toc')!;
+  const desktop = matchMedia('(min-width: 76rem)');
+  const rail = toc.querySelector<HTMLElement>('.toc-sections')!;
+  const list = rail.querySelector('ol')!;
+  const title = toc.querySelector<HTMLAnchorElement>('.toc-title')!;
+  const body = document.getElementById('post-body')!;
+  const sections = Array.from(list.querySelectorAll('a'), link => ({
+    link,
+    heading: document.getElementById(link.getAttribute('href')!.slice(1))!,
+    top: 0,
+    tick: 0,
+  }));
+
+  let end = 0;
+  let railLength = 0;
+  let active: HTMLAnchorElement | undefined;
+
+  function updatePosition() {
+    // Interpolate between ticks, not across the page: labels can wrap, and
+    // two short sections need as much space on the rail as two long ones.
+    const y = window.scrollY;
+    const index = sections.findIndex(section => section.top > y);
+    const next = sections[index];
+    const current = sections[(index === -1 ? sections.length : index) - 1];
+    const start = current?.top ?? 0;
+    const from = current?.tick ?? 0;
+    const to = next?.tick ?? railLength;
+    const fraction = Math.min(1, Math.max(0, (y - start) / Math.max(1, (next?.top ?? end) - start)));
+    list.style.setProperty('--position', `${from + (to - from) * fraction}px`);
+
+    const link = current?.link ?? title;
+    if (link === active) return;
+    active?.removeAttribute('aria-current');
+    active = link;
+    link.setAttribute('aria-current', 'location');
+
+    // Scroll only this list, never the document or a reader's focused link.
+    if (railLength <= rail.clientHeight || rail.matches(':hover, :focus-within')) return;
+    const tick = current?.tick ?? 0;
+    const half = link.offsetHeight / 2;
+    if (tick - half < rail.scrollTop || tick + half > rail.scrollTop + rail.clientHeight) {
+      rail.scrollTop = tick - rail.clientHeight / 2;
+    }
+  }
+
+  function measure() {
+    // Account for the sticky header and the site's fragment scroll margin.
+    const offset = window.scrollY - 96;
+    for (const section of sections) {
+      section.top = section.heading.getBoundingClientRect().top + offset;
+      section.tick = section.link.offsetTop + section.link.offsetHeight / 2;
+    }
+    end = body.getBoundingClientRect().bottom + offset;
+    railLength = list.offsetHeight;
+    active?.removeAttribute('aria-current');
+    active = undefined;
+    updatePosition();
+  }
+
+  const observer = new ResizeObserver(measure);
+  function setLayout() {
+    toc.open = desktop.matches;
+    if (desktop.matches) {
+      observer.observe(rail);
+      observer.observe(list);
+      observer.observe(body);
+      window.addEventListener('scroll', updatePosition, { passive: true });
+    } else {
+      observer.disconnect();
+      window.removeEventListener('scroll', updatePosition);
+      active?.removeAttribute('aria-current');
+      active = undefined;
+    }
+  }
+
+  list.addEventListener('click', event => {
+    if (!desktop.matches && event.target instanceof HTMLAnchorElement) toc.open = false;
+  });
+  desktop.addEventListener('change', setLayout);
+  setLayout();
+</script>
 
 <style>
-  .toc { margin-bottom: 2.5rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  summary { display: flex; justify-content: space-between; gap: 1rem; padding: .8rem 0; cursor: pointer; list-style: none; color: var(--muted-foreground); font-size: .67rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+  .toc {
+    margin-block: .75rem 1.25rem;
+    color: var(--muted-foreground);
+    font-size: .8125rem;
+    overflow-wrap: anywhere;
+  }
+  summary:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    border-block: 1px solid var(--border);
+    cursor: pointer;
+    list-style: none;
+  }
   summary::-webkit-details-marker { display: none; }
-  .indicator { font-size: .9rem; transition: transform .15s ease; }
-  details[open] .indicator { transform: rotate(45deg); }
-  ol { margin: 0; padding: 0 0 .75rem; list-style: none; }
-  li a { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .7rem; padding: .35rem 0; color: var(--muted-foreground); font-size: .75rem; line-height: 1.45; text-decoration: none; }
-  li.nested a { padding-left: 1rem; font-size: .7rem; }
-  li a span:first-child { opacity: .6; font-size: .62rem; }
-  li a:hover { color: var(--primary-text, var(--primary)); }
+  summary span { font-size: 1rem; }
+  [open] summary span { transform: rotate(45deg); }
+  .toc-title { display: none; }
+  .toc-sections {
+    max-height: 55dvh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  ol {
+    position: relative;
+    margin: 0;
+    padding: .5rem .375rem;
+    list-style: none;
+  }
+  li a {
+    position: relative;
+    display: block;
+    padding: .6rem 0;
+    line-height: 1.45;
+  }
+  .nested a { padding-left: 1rem; }
+  a:hover, a:focus-visible, a[aria-current] { color: var(--foreground); }
+
+  @media (min-width: 76rem) {
+    :global(#reading-progress), .toc[open] summary { display: none; }
+    .toc {
+      position: fixed;
+      z-index: 51;
+      inset: 2rem auto 2rem .875rem;
+      width: min(18rem, calc(50vw - 380px - 2.5rem));
+      margin: 0;
+      font-size: .75rem;
+    }
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      height: calc(100dvh - 4rem);
+    }
+    .toc-title {
+      display: block;
+      max-height: 35%;
+      margin-left: 1.125rem;
+      overflow-y: auto;
+      font-size: .8125rem;
+      line-height: 1.35;
+      font-weight: 650;
+      color: var(--foreground);
+    }
+    .toc-title:hover { text-decoration: underline; }
+    .toc-title span {
+      display: block;
+      margin-top: .5rem;
+      font-size: .6875rem;
+      font-weight: 400;
+      color: var(--muted-foreground);
+    }
+    .toc-sections {
+      flex: 1;
+      max-height: none;
+    }
+    ol {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      min-height: calc(100% - .5rem);
+      margin-block: .25rem;
+      padding: 0 .375rem;
+    }
+    ol::before, ol::after {
+      content: '';
+      position: absolute;
+      left: .375rem;
+    }
+    ol::before {
+      inset-block: 0;
+      width: 1px;
+      background: linear-gradient(to bottom, var(--primary) var(--position, 0px), var(--border) 0);
+    }
+    ol::after {
+      top: var(--position, 0px);
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--primary);
+      transform: translate(-2px, -50%);
+    }
+    li a { padding: .35rem 0 .35rem 1rem; }
+    .nested a { padding-left: 1.625rem; font-size: .6875rem; }
+    li a::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: .45rem;
+      height: 1px;
+      background: currentColor;
+      opacity: .55;
+    }
+    .nested a::before { width: .25rem; }
+    li a[aria-current]::before, li a:hover::before {
+      width: .75rem;
+      opacity: 1;
+    }
+  }
 </style>

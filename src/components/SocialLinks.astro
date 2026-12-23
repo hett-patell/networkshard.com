@@ -17,10 +17,7 @@ const links = [
 </ul>
 
 <style>
-  .social-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
-  .social-links li { border-bottom: 1px solid var(--border); }
-  .social-links li:nth-child(odd) { margin-right: 1rem; }
-  .social-links a { display: flex; justify-content: space-between; gap: .75rem; padding: .7rem 0; color: var(--muted-foreground); font-size: .68rem; line-height: 1.4; text-decoration: none; overflow-wrap: anywhere; }
+  .social-links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+  .social-links a { display: flex; gap: .3rem; padding: .65rem 0; color: var(--muted-foreground); font-size: .85rem; }
   .social-links a:hover { color: var(--primary-text, var(--primary)); }
-  @media (max-width: 420px) { .social-links { grid-template-columns: 1fr; } .social-links li:nth-child(odd) { margin-right: 0; } }
 </style>

@@ -1,6 +1,6 @@
 ---
 title: "From Search Results to Two CERT-In Recognitions"
-description: "A restrained account of using indexed government-domain pages as reconnaissance leads, preserving evidence, and separating two CERT-In recognitions from unsupported conclusions."
+description: "I started with a search box and ended up on CERT-In’s Hall of Fame twice. Here’s what I can still show from that work, and where the paper trail stops."
 date: 2025-11-25
 category: "research"
 tags: ["bug-bounty", "CERT-IN", "recon"]
@@ -10,11 +10,13 @@ coverAlt: "Indexed government-domain pages surfaced through targeted search quer
 pinned: true
 ---
 
-I started with a search box, not a scanner.
+If you look at my notes from this period, there's a lot of very boring stuff about PDFs.
 
-That sounds simple because it was. Search indexes had already mapped a useful slice of the public attack surface. My job was to turn those results into scoped leads, discard the noise, and test the remaining behavior with as little contact as possible.
+I was looking through Google results for government websites. Some of the filenames looked interesting until I remembered that publishing documents is a fairly big part of what a government website *does*.
 
-A search result was never permission or proof. Before touching a result, I had to confirm the policy and reporting route for that specific system. The public record retained for this draft does not preserve that full authorization timeline, so the real hosts and reusable payloads remain redacted.
+My name ended up on CERT-In's Hall of Fame twice, in September and October 2025. I can link you to the acknowledgements. Working backwards from those two lines to what I actually saw takes a bit more explaining.
+
+Each site had its own rules about what I could check and where to report it. I don't have the full timeline of those permissions anymore, so I've left the hosts and payloads out.
 
 ## Building query families instead of one magic dork
 
@@ -179,7 +181,7 @@ CERT-In's September 2025 Hall of Fame page lists **Het Patel and Kaif Shah** wit
 
 ![CERT-In September 2025 Hall of Fame table with the Het Patel and Kaif Shah entry outlined](/images/blog/from-dorks-to-defense/1_3vdr2a9sNeUeRmFGYdS9bw.webp)
 
-*Recognition record: the September 2025 CERT-In page lists Het Patel and Kaif Shah. It documents the entry shown, not every technical claim or a patch status.*
+*September: Het Patel and Kaif Shah.*
 
 ## CERT-In recognition — October 2025
 
@@ -187,7 +189,7 @@ CERT-In's October 2025 Hall of Fame page lists **Shah Kaif and Het Patel** with 
 
 ![CERT-In October 2025 Hall of Fame table with the Shah Kaif and Het Patel entry outlined](/images/blog/from-dorks-to-defense/1_oT6i9Y-R4OfGCkdW_3e4Sw.webp)
 
-*Recognition record: the October 2025 CERT-In page lists Shah Kaif and Het Patel. It does not confirm remediation, retesting, or acceptance of unrelated findings.*
+*October: Shah Kaif and Het Patel. These pages tell you who CERT-In thanked, not which bugs got fixed.*
 
 ## Defensive fixes and retesting
 
@@ -200,4 +202,4 @@ The fixes depend on the branch:
 
 A proper retest would replay the original sanitized baseline and variation against the exact endpoint, confirm generic errors and unchanged behavior, verify inert markers are encoded, and confirm configuration pages are unavailable without authorization. I do not have retained retest evidence for these historical endpoints, so I am not claiming those checks passed.
 
-The recognitions matter to me. The stronger lesson, though, was methodological: search gave me leads; parameter-level comparisons gave me evidence; separating each branch kept that evidence honest.
+I'm proud of those two entries. I'd also love to be able to put a date next to each screenshot and say “this is when they fixed it.” I can't do that from what I saved.

@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { render } from 'astro:content';
 import { getPostSlug, getPublishedPosts } from '../../lib/posts';
+import { editorialPicks, getSshSeries } from '../../lib/blogEditorial';
 import { slugify } from '../../lib/slugify';
 import { computeReadTime } from '../../lib/readTime';
 import { categoryUrl, getCategoryLabel, isCategoryId, type CategoryId } from '../../lib/taxonomy';
@@ -10,11 +11,16 @@ import TableOfContents from '../../components/TableOfContents.astro';
 import ReadingProgress from '../../components/ReadingProgress.astro';
 import PostNav from '../../components/PostNav.astro';
 import RelatedPosts from '../../components/RelatedPosts.astro';
+import EditorialCover from '../../components/EditorialCover.astro';
+import PostAuthor from '../../components/PostAuthor.astro';
+import SshSeries from '../../components/SshSeries.astro';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
+  const series = getSshSeries(posts);
   return posts.map((post, i) => {
     const slug = getPostSlug(post);
+    const chapter = series.findIndex((part) => part.slug === slug);
     // posts are sorted newest-first: "next" = newer, "prev" = older
     const next = posts[i - 1] ?? null;
     const prev = posts[i + 1] ?? null;
@@ -33,15 +39,18 @@ export async function getStaticPaths() {
 
     return {
       params: { slug },
-      props: { post, prev, next, related },
+      props: { post, prev, next, related, chapter, series: chapter >= 0 ? series : null },
     };
   });
 }
 
-const { post, prev, next, related } = Astro.props;
+const { post, prev, next, related, chapter, series } = Astro.props;
 const slug = getPostSlug(post);
+const pick = editorialPicks.find((entry) => entry.slug === slug);
 const { Content, headings } = await render(post);
 const readTime = computeReadTime(post.body ?? '', post.data.readTime);
+// When a screenshot is already in the article, show it in context just once.
+const cover = post.data.cover && !post.body?.includes(`](${post.data.cover})`) ? post.data.cover : null;
 const category = isCategoryId(post.data.category) ? post.data.category : 'research' as CategoryId;
 const categoryLabel = getCategoryLabel(category);
 
@@ -64,43 +73,56 @@ const jsonLd = articleSchema({
 <BaseLayout title={post.data.title} description={post.data.description} image={ogImage} ogType="article" jsonLd={jsonLd}>
   <ReadingProgress />
   <article>
-    <nav class="mb-6" aria-label="breadcrumb">
-      <a href="/blog" class="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors">&larr; Back to blog</a>
-    </nav>
-
-    <header class="mb-8 border-b border-border pb-8">
-      <p class="mb-3 text-xs uppercase tracking-[0.18em] text-primary">/blog/{slug}</p>
-      <h1 class="mb-4 text-3xl font-bold leading-tight tracking-[-0.04em] text-foreground md:text-5xl">
-        {post.data.title}
-      </h1>
-      <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-muted-foreground mb-4">
-        <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
-        <span class="text-muted-foreground/50">&middot;</span><span>{readTime}</span>
-        <span class="text-muted-foreground/50">&middot;</span>
-        <a href={categoryUrl(category)} class="transition-colors hover:text-primary">{categoryLabel}</a>
-      </div>
-      {post.data.tags && post.data.tags.length > 0 && (
-        <div class="flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-4">
-          {post.data.tags.map((tag: string) => (
-            <a href={`/blog/tags/${slugify(tag)}`} class="text-xs text-muted-foreground transition-colors hover:text-primary">#{tag}</a>
-          ))}
+    <div id="post-body">
+      <header class="post-heading">
+        <h1 id="post-title">{post.data.title}</h1>
+        <div class="post-meta">
+          <a href="/blog/">&larr; Blog</a>
+          <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time>
+          <span>{readTime}</span>
+          <a href={categoryUrl(category)}>{categoryLabel}</a>
         </div>
+        {series && (
+          <details class="mt-2">
+            <summary class="cursor-pointer text-xs text-primary">SSH / ShardLure · Part {chapter + 1} of {series.length}</summary>
+            <nav aria-label="SSH / ShardLure series" class="mt-4">
+              <SshSeries chapters={series} current={slug} />
+              <a class="mt-4 inline-block text-xs text-primary hover:underline" href="/blog/#series">View series in the archive &rarr;</a>
+            </nav>
+          </details>
+        )}
+      </header>
+
+      <TableOfContents headings={headings} title={post.data.title} readTime={readTime} />
+
+      {cover && (
+        <figure class="post-cover mb-6">
+          <img src={cover} alt={post.data.coverAlt ?? ''} loading="eager" decoding="async" />
+        </figure>
       )}
-    </header>
 
-    {post.data.cover && (
-      <figure class="post-cover mb-8">
-        <img src={post.data.cover} alt={post.data.coverAlt ?? ''} loading="eager" decoding="async" />
-      </figure>
-    )}
-
-    <TableOfContents headings={headings} />
-
-    <div class="prose max-w-none">
-      <Content />
+      <div class="prose max-w-none">
+        <Content />
+      </div>
     </div>
 
-    <div class="mt-10 pt-6 border-t border-border/40 flex items-center gap-3">
+    {(pick || !!post.data.tags?.length) && (
+      <div class="post-topics">
+        {pick && (
+          <a href="/blog/#start-here" class="inline-flex items-center gap-2">
+            <span class="w-14"><EditorialCover cover={pick.cover} /></span>
+            Editor’s pick &nearr;
+          </a>
+        )}
+        {post.data.tags?.map((tag: string) => (
+          <a href={`/blog/tags/${slugify(tag)}`}>#{tag}</a>
+        ))}
+      </div>
+    )}
+
+    <PostAuthor post={post} />
+
+    <div class="mt-6 pt-4 border-t border-border/40 flex items-center gap-3">
       <span class="text-xs font-mono text-muted-foreground">Share</span>
       <a
         href={`https://x.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`}
@@ -160,18 +182,33 @@ const jsonLd = articleSchema({
   </article>
 
   <style>
-    .post-cover {
-      overflow: hidden;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      aspect-ratio: 16 / 9;
+    /* The article already links to the archive; don't repeat the full slug. */
+    :global(#main-content:has(#post-title) > .breadcrumbs) { display: none; }
+    .post-heading {
+      margin-block: 1rem 1.5rem;
+      overflow-wrap: anywhere;
     }
-    .post-cover img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+    h1 {
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 650;
+      letter-spacing: -.04em;
+      line-height: 1.25;
+      text-wrap: balance;
     }
+    .post-meta, .post-topics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .25rem 1rem;
+      font-size: .75rem;
+      color: var(--muted-foreground);
+    }
+    .post-meta { margin-top: .75rem; }
+    .post-topics { margin-top: 2rem; row-gap: .75rem; overflow-wrap: anywhere; }
+    .post-meta a:hover, .post-topics a:hover { color: var(--primary); }
+    .post-cover img { margin-inline: auto; }
+    .prose :global(:is(h2, h3)) { overflow-wrap: anywhere; }
+    .prose :global(table) { display: block; overflow-x: auto; }
   </style>
 
   <script>

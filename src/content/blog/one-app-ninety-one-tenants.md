@@ -1,23 +1,25 @@
 ---
 title: "One APK, 91 Gyms' Keys, and a Backend That Never Asked Who I Was"
-description: "I downloaded one gym app and walked away holding 90 other gyms' backend keys. Then the server behind it started handing out admin sessions and member records to anyone who knew a number. A story about white-label apps going brrr."
+description: "I can see why a software company needs a list of all 91 gyms it works with. What I don’t understand is why my phone got a copy."
 date: 2026-08-31
 category: "research"
 tags: ["apk-analysis", "mobile-security", "white-label", "multi-tenancy", "broken-authorization", "pii-exposure", "firebase", "responsible-disclosure"]
 readTime: "9 min read"
 ---
 
-I downloaded one gym's Android app. By the time I finished reading its asset folder, I was sitting on the config for ninety *other* gyms — every one a separate business, a separate paying customer of the same platform, all crammed into the same 68 MB binary. 🫠
+I downloaded an Android app for one gym. It was 68 MB, which, fair enough, I've seen bigger apps do less.
 
-That was surprise number one. Number two was worse and it lived on the server: the backend would hand you an admin session, or a named member's record, if you asked nicely. And "asking nicely" meant a URL with a number in it.
+What I can't explain is why I also got the configuration for ninety other gyms.
 
-Everything identifying here is redacted — the platform, the domain, the gyms, the package names, the keys, and one very real member. The reasoning survives that. The identifiers don't need to.
+I could've written a whole post about that folder. Then I saw what the server was willing to tell me about a member, and suddenly the folder was the less worrying part.
+
+I've changed or left out anything that could identify the platform, the gyms or the person whose record I saw. The keys are out too.
 
 ## one app, ninety-one landlords
 
-The target was a white-label fitness app. You know the genre: one vendor builds an app once, re-skins it per client, and ships a hundred near-identical copies. Branding is the gym's. Plumbing is the vendor's.
+Say you run a gym and want an app with your name on it. You could hire a team to build one. Or you could pay a vendor who already has the booking system, the member database and the Android app, and just send them your logo. That's what “white-label” means here.
 
-Boring Flutter-over-Kotlin, nothing to see — until I opened the assets folder and it wasn't *a* config. It was a directory of them. **91 tenant config files**, one per gym on the platform, sitting in plaintext JSON.
+From the vendor's point of view, each gym is a *tenant*. From my phone's point of view, apparently, each gym was a JSON file. I counted **91**.
 
 ```text
 assets/flutter_assets/assets/
@@ -27,9 +29,7 @@ assets/flutter_assets/assets/
 └── [redacted-gym-91].json
 ```
 
-Every file was a *different* business — its name, its backend API key, its Firebase project. The app I installed needed exactly one of these. It carried all ninety-one.
-
-There's no world where a customer of Gym A needs Gym B's backend key living on their phone. The second I saw file number two, this stopped being an app bug and became an architecture confession: every tenant's app was a photocopy of every tenant's secrets.
+Each file had a business name, a backend API key and a Firebase project. I understand why the vendor needs a list like that. I'm a little less clear on why I needed a copy.
 
 ## the keys, and which ones actually mean anything
 
@@ -127,12 +127,10 @@ For the vendor, in order:
 4. **Turn off debug mode in prod.** The URL map, the stack traces, the server paths — all handed out for free. One config flag, huge blast radius.
 5. **Bury the end-of-life stack.** A framework and runtime that stopped getting security patches years ago can't be the floor under this many businesses' member data.
 
-None of this is research. It's hygiene. The findings were only interesting because the hygiene was missing at the *seams between tenants* — exactly where a single-tenant test never looks.
-
 ---
 
-The download only needed one gym. It carried ninety-one, and the server behind it never asked who was calling. Neither of those is a clever exploit. Both are just what happens when you build a platform one tenant at a time and never audit it as the ninety-one-tenant beast it actually became.
+I keep coming back to the gym owner in this story. Imagine paying somebody to put your logo on an app and finding out that a customer of another gym got a copy of your configuration. You might never even have heard of the other gym.
 
-Don't ship the whole keyring in every app. And ask people for ID at the door. 🫰
+That's the part of sharing a vendor that doesn't make it into the sales pitch.
 
 *Everything identifying — the platform, the domain, the tenant businesses, package names, key material, and the member record I used to confirm this — is withheld while these issues are still live. Run this platform and want the specifics? That's a coordinated-disclosure conversation, not a search box.*

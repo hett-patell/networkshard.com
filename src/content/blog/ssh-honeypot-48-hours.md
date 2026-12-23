@@ -1,6 +1,6 @@
 ---
 title: "I Mass-Accepted SSH Logins for 48 Hours and Catalogued Everything That Walked In"
-description: "38,208 events. 374 unique IPs. 12 malware samples. A self-propagating Chinese worm. A multi-architecture cryptominer. Two competing SSH backdoor campaigns. One very convincing fake server."
+description: "My SSH logs always ended with a failed login. I wanted to know what the bots would do next, so I gave them a pretend server for 48 hours."
 date: 2026-04-29
 category: "threat-intel"
 tags: ["ssh", "honeypot", "cowrie", "malware", "botnet", "oracle-cloud", "telemetry"]
@@ -9,13 +9,13 @@ cover: "/images/honeypot-dashboard.webp"
 coverAlt: "Honeypot telemetry dashboard — globe with attacker arcs, stats widgets, captured payloads, and a live login feed"
 ---
 
-A few days ago I published a post about [30 days of SSH brute-force telemetry](/blog/ssh-brute-force-telemetry) on my Oracle Cloud VM. 1,595 login attempts, 64 IPs, a rotating cast of bots trying `root:admin` until the heat death of the universe. The conclusion was reassuring: disable password auth, lock the door, enjoy the show through the peephole.
+My [last post](/blog/ssh-brute-force-telemetry) ended where the SSH logs ended. Somebody tried to log in, my server said no, and that was all I got. Repeat 1,595 times.
 
-But peepholes only show you the hallway. I started wondering what would happen if I *opened* the door.
+I wanted to read the next line.
 
-So I did. I deployed a [Cowrie](https://github.com/cowrie/cowrie) SSH honeypot on port 22, moved my real SSH to a Tailscale-only port, and let every bot on the internet walk right in. For 48 hours, every brute-force attempt succeeded. Every command ran (or appeared to). Every file upload was silently captured. Every session was replayed and recorded.
+So for 48 hours I let [Cowrie](https://github.com/cowrie/cowrie) answer on port 22. My real SSH was tucked away on Tailscale. Cowrie gave visitors who got in a pretend shell, recorded their sessions and saved the files they sent over.
 
-What I got back was a zoo.
+There's a particular kind of joy in watching somebody check how much RAM your imaginary computer has.
 
 ![this is fine](https://media.giphy.com/media/NTur7XlVDUdqM/giphy.gif)
 
@@ -81,7 +81,7 @@ There was even a login banner:
 
 ![Honeypot telemetry dashboard — globe with attacker arcs, stats widgets, captured payloads, login feed](/images/honeypot-dashboard.webp)
 
-Let that ratio sink in. That's one new attacker IP every 7.7 minutes, around the clock, for two straight days. The first bot connected within minutes of port 22 going live. They are *waiting*.
+That works out to a new source IP every 7.7 minutes on average. I didn't have to wait that long for the first one.
 
 | Metric | Value |
 |---|---|

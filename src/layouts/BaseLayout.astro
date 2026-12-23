@@ -1,7 +1,11 @@
 ---
 import '../styles/global.css';
 import NavLink from '../components/NavLink.astro';
+import SiteMotion from '../components/SiteMotion.astro';
 import { breadcrumbSchema } from '../lib/jsonld';
+import { SOCIAL } from '../lib/site';
+
+const sections = ['blog', 'projects', 'about'];
 
 type JsonLd = Record<string, unknown>;
 
@@ -54,7 +58,7 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
       // Keep the mobile browser chrome (address bar) matching the active theme.
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'dark' ? '#171816' : '#fffcf0');
+        ?.setAttribute('content', theme === 'dark' ? '#101010' : '#fffcf0');
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -73,7 +77,6 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
   <meta name="twitter:description" content={description} />
   {image && <meta name="twitter:image" content={image} />}
   <link rel="icon" href="/favicon.ico" sizes="16x16" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="canonical" href={Astro.url.href} />
   <link rel="sitemap" href="/sitemap-index.xml" />
@@ -84,7 +87,8 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
     <script is:inline type="application/ld+json" set:html={JSON.stringify(block)} />
   ))}
 </head>
-<body class="font-mono">
+<body>
+  <SiteMotion />
 
   <a href="#main-content" class="skip-link">Skip to content</a>
 
@@ -92,13 +96,11 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
   <header class="site-header">
     <div class="site-header__inner">
       <a href="/" class="site-mark" aria-label="networkshard home">
-        <span>network</span><span>shard</span>
+        networkshard
       </a>
 
       <nav class="site-nav" aria-label="Primary navigation">
-        <NavLink href="/blog">Blog</NavLink>
-        <NavLink href="/projects">Projects</NavLink>
-        <NavLink href="/about">About</NavLink>
+        {sections.map(label => <NavLink href={`/${label}`}>{label}</NavLink>)}
       </nav>
 
       <div class="site-tools">
@@ -133,9 +135,7 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
     </div>
 
     <nav id="mobile-menu" class="mobile-menu hidden" aria-label="Mobile navigation">
-      <NavLink href="/blog" mobile>Blog</NavLink>
-      <NavLink href="/projects" mobile>Projects</NavLink>
-      <NavLink href="/about" mobile>About</NavLink>
+      {sections.map(label => <NavLink href={`/${label}`} mobile>{label}</NavLink>)}
     </nav>
   </header>
 
@@ -165,7 +165,7 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
 
   <!-- Main -->
   <main id="main-content">
-    <nav aria-label="Breadcrumb" class="breadcrumbs">
+    {pathSegments.length > 0 && <nav aria-label="Breadcrumb" class="breadcrumbs">
       <ol role="list" data-slot="breadcrumb-list">
         {breadcrumbs.map((c, idx) => {
           const isLast = idx === breadcrumbs.length - 1;
@@ -177,7 +177,7 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
           );
         })}
       </ol>
-    </nav>
+    </nav>}
     <slot />
   </main>
 
@@ -186,9 +186,13 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
     <div class="site-footer__inner">
       <span>&copy; {new Date().getFullYear()} Het Patel</span>
       <nav aria-label="Footer links">
-        <a href="/categories/">Categories</a>
-        <a href="/blog/tags">Tags</a>
-        <a href="mailto:awesomehet1@gmail.com">Email</a>
+        <a href="/research">research</a>
+        <a href="/now">now</a>
+        <a href="/categories/">categories</a>
+        <a href="/blog/tags">tags</a>
+        <a href={SOCIAL.rss}>rss</a>
+        <a href={SOCIAL.email}>email</a>
+        {currentPath !== '/' && <button type="button" data-motion hidden>pause motion</button>}
       </nav>
       <span class="site-footer__build">build/{buildCommit}</span>
     </div>
@@ -203,7 +207,7 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
       localStorage.setItem('theme', next);
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', next === 'dark' ? '#171816' : '#fffcf0');
+        ?.setAttribute('content', next === 'dark' ? '#101010' : '#fffcf0');
     });
   </script>
 
@@ -390,7 +394,9 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
       });
 
       document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey &&
+          !e.target.closest('input, textarea, select, [contenteditable]');
+        if (slash || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
           e.preventDefault();
           openDialog();
         } else if (e.key === 'Escape' && isOpen()) {
@@ -457,43 +463,10 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
     </>
   )}
 
-  {currentPath === '/' && (
-    <>
-      <!-- Text scramble (home page only) -->
-      <script is:inline>
-        document.addEventListener('DOMContentLoaded', () => {
-          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$!-_+';
-          const duration = 700, interval = 40, baseDelay = 200, stagger = 160;
-          function scramble(el, delay) {
-            const original = el.textContent || '';
-            const iterations = Math.round(duration / interval);
-            let count = 0;
-            setTimeout(() => {
-              const timer = setInterval(() => {
-                const revealed = Math.floor(count / iterations * original.length);
-                el.textContent = original.split('').map((ch, i) =>
-                  ch === ' ' || ch === '.' || i < revealed
-                    ? ch : chars[Math.floor(Math.random() * chars.length)]
-                ).join('');
-                count++;
-                if (count > iterations) { el.textContent = original; clearInterval(timer); }
-              }, interval);
-            }, delay);
-          }
-          document.querySelectorAll('.identity-title .identity-title__line').forEach((el, i) => {
-            scramble(el, baseDelay + i * stagger);
-          });
-        });
-      </script>
-    </>
-  )}
 </body>
 </html>
 
 <style>
-  [data-theme="dark"] .icon-sun { display: none; }
-  [data-theme="light"] .icon-moon { display: none; }
   :root .icon-moon { display: none; }
   [data-theme="dark"] .icon-moon { display: block; }
   [data-theme="dark"] .icon-sun { display: none; }

@@ -6,7 +6,7 @@ Live at [networkshard.com](https://networkshard.com).
 
 ## Stack
 
-- [Astro 4](https://astro.build/) static site generator
+- [Astro 7](https://astro.build/) static site generator (Node.js 22.23.4+, npm 9.6.5+; development and deployment target Node.js 24)
 - [Tailwind CSS](https://tailwindcss.com/) for styling
 - [Satori](https://github.com/vercel/satori) + [sharp](https://sharp.pixelplumbing.com/) for OG image generation
 - [giscus](https://giscus.app/) for post comments (GitHub Discussions)
@@ -19,6 +19,7 @@ Live at [networkshard.com](https://networkshard.com).
 | :---------------- | :------------------------------------------ |
 | `npm install`     | Install dependencies                        |
 | `npm run dev`     | Start local dev server at `localhost:4321`  |
+| `npm run check`   | Check Astro and TypeScript diagnostics      |
 | `npm run build`   | Build the production site to `./dist/`      |
 | `npm run preview` | Preview the production build locally        |
 
@@ -26,18 +27,19 @@ Live at [networkshard.com](https://networkshard.com).
 
 ```
 src/
-├── content/blog/          Markdown blog posts (schema in content/config.ts)
+├── content/blog/          Markdown blog posts (schema in content.config.ts)
 ├── layouts/BaseLayout.astro
 ├── pages/
-│   ├── index.astro        Home (bento grid)
-│   ├── about.astro        Bio, Hall of Fame, CVEs, site stats
-│   ├── projects.astro     Project list
-│   ├── blog/              Blog index, post template, tags, pagination, search
+│   ├── index.astro        Latest post, linked topic map, projects and writing archive
+│   ├── about.astro        Bio, experience, credentials and contact
+│   ├── research.astro     Recognition, advisories and case studies
+│   ├── now.astro          Dated update and latest published notes
+│   ├── projects.astro     Featured projects, small tools and earlier work
+│   ├── blog/              Reading picks, series, archive, tags and search
 │   ├── categories/        Category archives
-│   ├── tags/              Tag archives
 │   ├── og/[...slug].png.ts   Per-post Open Graph images
 │   └── rss.xml.ts         RSS feed
-├── styles/global.css      Theme tokens, bento cards, prose, neo buttons
+├── styles/global.css      Theme tokens, navigation and prose
 └── env.d.ts
 public/                    Fonts, favicon, photos, CV, CNAME
 ```
@@ -53,7 +55,7 @@ description: "Short summary used in meta tags and social cards"
 date: 2026-04-20
 tags: ["tag-one", "tag-two"]
 readTime: "5 min read"        # optional
-category: "Web Security"      # optional; falls back to first tag
+category: "research"          # required: research, guides, or threat-intel
 pinned: false                 # optional; pins to top of blog index
 draft: false                  # optional; hides from listings and RSS
 ---

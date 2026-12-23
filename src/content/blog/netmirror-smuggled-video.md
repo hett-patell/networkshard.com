@@ -1,13 +1,15 @@
 ---
 title: "How a Pirate \"Free Netflix\" App Smuggles Video Inside .jpg Files"
-description: "Tearing apart a streaming APK my sister installed. Not malware — but a React Native WebView shell, 24 rotating decoy domains, a signed-token ad wall as DRM, and MPEG-TS transport streams wearing JPEG and JS costumes."
+description: "My sister installed a streaming app. I went looking for malware and ended up trying to work out why a JPEG had an audio track."
 date: 2026-08-17
 category: "threat-intel"
 tags: ["apk-analysis", "webview", "piracy", "cdn", "react-native", "mobile", "infrastructure", "token-auth"]
 readTime: "9 min read"
 ---
 
-This is the story of how I tore apart a streaming APK my sister installed, convinced it was malware. It wasn't — but the way it hides video is genuinely clever. Let's get to it. 🫰
+My sister installed an app that promised free Netflix. I was pretty sure I knew how this was going to go.
+
+I went looking for malware. I ended up trying to work out why a JPEG had an audio track.
 
 ## the shell: one webview and a codename
 
@@ -145,8 +147,6 @@ Cookies    addhash · t_hash_p · user_token   ({md5}::{md5}::{epoch}::ni[::p])
 
 ---
 
-I guess the takeaway is that sometimes the interesting part isn't the payload, but the plumbing.
-
-Don't try harder, try the live mirror. 🧠
+Anyway, I didn't find the malware I was expecting. That isn't a recommendation to install the app. I just think it's funny that the most interesting file in a video player ended in `.jpg`.
 
 ¹ yep, plain curl, because you don't always need burp :)

@@ -1,15 +1,17 @@
 ---
 title: "When Object Authorization and Output Encoding Fail Together"
-description: "A bounded analysis of object access and three rendering contexts, including what one controlled callback proved—and what the apparent chain did not."
+description: "One callback, three places the same data showed up, and a tempting story about two bugs working together. How much of it could I actually prove?"
 date: 2025-06-19
 category: "research"
 tags: ["xss", "bola", "output-encoding"]
 readTime: "8 min read"
 ---
 
-Three behaviors on a redacted learning platform looked connected: registration accepted markup in a display name, an email-preview route selected blog content through `BlogID`, and a history preview executed stored content. Calling that an automatic exploit chain would skip the most important work—proving how data moved through each boundary.
+There are two different previews in this story. I should probably have mentioned that sooner, because if you just write “the preview” in your notes, it all fits together beautifully.
 
-Shah Kaif collaborated on the original research. Amish Patel and Lay Patel at Hacker4Help provided guidance during the cybersecurity learning initiative in which it was prepared. The tests used author-controlled accounts and content. Reporting, acknowledgement, remediation, and retest are not established by the retained record.
+One was a preview of an email. The other showed an older version of a post. They were on the same learning platform, and what happened in one didn't necessarily happen in the other.
+
+Shah Kaif and I worked on this with guidance from Amish Patel and Lay Patel at Hacker4Help. We used our own accounts and content. I've left the platform unnamed, and I don't have records showing whether a report went out, anyone acknowledged it or a fix was retested.
 
 ## 1. Display-name storage and routing
 
@@ -278,4 +280,4 @@ The historical record proves storage and execution through the author's **own hi
 
 A durable chain regression suite should record, for each step, the authenticated subject, selected object and owner, requested action, stored value, sink, DOM result, origin, execution signal, and resulting server state. Any blank cell stops the claim at that boundary.
 
-The useful conclusion is not “IDOR plus XSS equals takeover.” It is that object access, storage, rendering, execution, victim context, and impact are six separate checkpoints. Here, the history-preview execution checkpoint was reached; the full cross-user chain was not.
+So which preview was it? The history one. I saw the result in my own browser. I don't have anything showing the same thing happened to another user, and putting the email screenshot next to it doesn't change that.

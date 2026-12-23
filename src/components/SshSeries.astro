@@ -1,0 +1,27 @@
+---
+import type { getSshSeries } from '../lib/blogEditorial';
+
+interface Props {
+  chapters: ReturnType<typeof getSshSeries>;
+  current?: string;
+}
+const { chapters, current } = Astro.props;
+---
+
+<ol>
+  {chapters.map(({ slug, title, date }, index) => (
+    <li>
+      <a href={`/blog/${slug}`} aria-current={slug === current ? 'page' : undefined} class="group grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 py-3 text-[13px] leading-5 hover:text-primary sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:gap-x-4">
+        <span class="text-[11px] text-primary">{String(index + 1).padStart(2, '0')}</span>
+        <span class="font-semibold">{title}</span>
+        {slug === current ? (
+          <span class="text-[11px] text-primary">Reading</span>
+        ) : (
+          <time class="text-[11px] text-muted-foreground group-hover:text-primary" datetime={date.toISOString()}>
+            {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}
+          </time>
+        )}
+      </a>
+    </li>
+  ))}
+</ol>

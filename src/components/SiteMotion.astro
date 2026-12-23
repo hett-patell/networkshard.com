@@ -1,0 +1,151 @@
+<div class="ambient" aria-hidden="true"></div>
+<div class="glyph-field" aria-hidden="true"></div>
+<div class="glyph-waves" aria-hidden="true"></div>
+
+<script>
+  const root = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const control = document.querySelector<HTMLButtonElement>('[data-motion]');
+  const field = document.querySelector<HTMLElement>('.glyph-field')!;
+  const waves = document.querySelector<HTMLElement>('.glyph-waves')!;
+  let enabled = !reduced.matches && localStorage.getItem('motion') !== 'off';
+
+  function follow(event: PointerEvent) {
+    if (event.pointerType !== 'mouse') return;
+    field.style.backgroundPosition = `${210-event.clientX}px ${180-event.clientY}px`;
+    field.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
+    field.classList.add('tracking');
+  }
+  function clear() { field.classList.remove('tracking'); }
+
+  function ripple(event: MouseEvent) {
+    if (!event.detail || event.defaultPrevented || !window.getSelection()?.isCollapsed) return;
+    if (event.target instanceof Element && event.target.closest('a, button, input, textarea, select, label, summary, dialog, [contenteditable]')) return;
+
+    // Expand the mask, not the tile, so the wave lights up the existing grid.
+    const wave = document.createElement('div');
+    const x = Math.round(event.clientX);
+    const y = Math.round(event.clientY);
+    wave.style.transform = `translate(${x}px, ${y}px)`;
+    wave.style.backgroundPosition = `${300-x}px ${300-y}px`;
+    waves.append(wave);
+    const animation = wave.animate([
+      { maskSize: '48px 48px', opacity: .85 },
+      { maskSize: '600px 600px', opacity: 0 },
+    ], { duration: 950, easing: 'ease-out' });
+    animation.onfinish = () => wave.remove();
+  }
+  function syncMotion() {
+    root.toggleAttribute('data-moving', enabled);
+    if (control) {
+      control.hidden = false;
+      control.textContent = enabled ? 'pause motion' : 'play motion';
+    }
+    if (enabled) {
+      window.addEventListener('pointermove', follow, {passive:true});
+      window.addEventListener('click', ripple);
+      root.addEventListener('pointerleave', clear);
+    } else {
+      window.removeEventListener('pointermove', follow);
+      window.removeEventListener('click', ripple);
+      waves.replaceChildren();
+      root.removeEventListener('pointerleave', clear);
+      clear();
+    }
+    document.dispatchEvent(new Event('motionchange'));
+  }
+  control?.addEventListener('click', () => {
+    enabled = !enabled;
+    localStorage.setItem('motion', enabled ? 'on' : 'off');
+    syncMotion();
+  });
+  reduced.addEventListener('change', () => {
+    enabled = !reduced.matches && localStorage.getItem('motion') !== 'off';
+    syncMotion();
+  });
+  syncMotion();
+
+  // Keep the real heading in flow, selectable and available to screen readers.
+  // Only the temporary, decorative layer changes while the letters resolve.
+  function decode(title: HTMLElement) {
+    const text = title.textContent!.trim();
+    const symbols = '01_#%$+*<>/{}';
+    const layer = document.createElement('span');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.className = 'cipher';
+    layer.style.color = getComputedStyle(title).color;
+    title.append(layer);
+    title.classList.add('decoding');
+    const start = performance.now();
+    const duration = Math.min(850, 350 + text.length * 9);
+    function paint() {
+      const progress = (performance.now() - start) / duration;
+      if (!enabled || progress >= 1 || document.hidden) {
+        title.classList.remove('decoding');
+        layer.remove();
+        return;
+      }
+      const end = Math.floor(text.length * progress);
+      layer.textContent = text.slice(0,end) + text.slice(end).replace(/[a-z0-9]/gi, () => symbols[Math.floor(Math.random() * symbols.length)]);
+      setTimeout(paint, 55);
+    }
+    paint();
+  }
+  if (enabled && !document.hidden && !location.hash) {
+    document.querySelectorAll<HTMLElement>('#main-content h1, .latest h3').forEach(decode);
+  }
+</script>
+
+<style>
+  :global(body) { isolation:isolate; }
+  .glyph-field, .ambient, .glyph-waves {
+    position:fixed;
+    z-index:-1;
+    pointer-events:none;
+  }
+  .glyph-field, .ambient, .glyph-waves > :global(div) {
+    background-image:url('/topic-field.svg');
+    mask-image:radial-gradient(ellipse, black, transparent 70%);
+  }
+  .glyph-field {
+    top:0; left:0; width:420px; height:360px;
+    margin:-180px 0 0 -210px;
+    opacity:0;
+    transition:opacity .45s;
+  }
+  .glyph-field.tracking { opacity:.14; }
+  .glyph-waves { inset:0; overflow:hidden; }
+  .glyph-waves > :global(div) {
+    position:absolute;
+    inset:-300px auto auto -300px;
+    width:600px;
+    height:600px;
+    mask-image:radial-gradient(circle closest-side, transparent 50%, black 76%, transparent);
+    mask-position:center;
+    mask-repeat:no-repeat;
+  }
+  .ambient {
+    inset:0;
+    display:none;
+    opacity:.12;
+    mask-image:radial-gradient(ellipse,black,transparent 70%),radial-gradient(ellipse,black,transparent 70%);
+    mask-size:min(68vw,640px) 420px, min(76vw,520px) 530px;
+    mask-repeat:no-repeat;
+  }
+  :global(html[data-moving]) .ambient {
+    display:block;
+    animation: drift 32s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { mask-position:-12% 8%,115% 88%; }
+    50% { mask-position:22% 95%,80% 5%; }
+    100% { mask-position:85% 40%,-16% 68%; }
+  }
+  :global(.decoding) { position:relative; color:transparent !important; }
+  :global(.cipher) { position:absolute; inset:0; pointer-events:none; user-select:none; overflow:hidden; }
+  @media print {
+    .glyph-field, .glyph-waves, :global(html[data-moving]) .ambient { display:none; }
+    :global(.decoding) { color:inherit !important; }
+    :global(.cipher) { display:none; }
+  }
+</style>

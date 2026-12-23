@@ -18,8 +18,7 @@ const sortedTags = [...tagMap.entries()].sort((a, b) => b[1].count - a[1].count)
 
 	<BaseLayout title="Tags — Blog" description="Browse cybersecurity articles by topic and category." image={`${Astro.site}og/tags.png`}>
   <section class="pb-12">
-    <header class="border-b border-border pb-8 md:pb-10">
-      <p class="mb-3 text-xs uppercase tracking-[0.18em] text-primary">/blog/tags</p>
+    <header class="pb-8 md:pb-10">
       <div class="flex items-end justify-between gap-4">
         <div>
           <h1 class="text-4xl font-bold tracking-[-0.05em] text-foreground md:text-6xl">Topics</h1>
@@ -29,13 +28,11 @@ const sortedTags = [...tagMap.entries()].sort((a, b) => b[1].count - a[1].count)
       </div>
     </header>
 
-    <ol class="border-b border-border" role="list">
-      {sortedTags.map(([slug, { label, count }], index) => (
+    <ol class="flex flex-wrap gap-x-6 gap-y-1" role="list">
+      {sortedTags.map(([slug, { label, count }]) => (
         <li>
-          <a href={`/blog/tags/${slug}`} class="group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 border-t border-border py-4 text-sm">
-            <span class="text-[11px] text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
-            <span class="font-semibold text-foreground transition-colors group-hover:text-primary">{label}</span>
-            <span class="text-xs text-muted-foreground">{count} {count === 1 ? 'post' : 'posts'} →</span>
+          <a href={`/blog/tags/${slug}`} class="inline-block py-2 text-sm hover:text-primary hover:underline underline-offset-4">
+            {label} <sup class="text-muted-foreground">{count}<span class="sr-only"> {count === 1 ? 'post' : 'posts'}</span></sup>
           </a>
         </li>
       ))}

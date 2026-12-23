@@ -1,0 +1,253 @@
+---
+import type { Post } from '../lib/posts';
+import { slugify } from '../lib/slugify';
+
+interface Props { posts: Post[] }
+const { posts } = Astro.props;
+const topics = new Map<string, { label: string; count: number; links: Set<string> }>();
+for (const post of posts) {
+  const tags = new Map((post.data.tags ?? []).map(tag => [slugify(tag), tag]));
+  for (const [slug, label] of tags) {
+    const topic = topics.get(slug) ?? { label, count: 0, links: new Set<string>() };
+    topic.count++;
+    for (const other of tags.keys()) if (other !== slug) topic.links.add(other);
+    topics.set(slug, topic);
+  }
+}
+
+// Keep the drawing readable at phone width. Fill the fixed positions by walking
+// related topics together, starting with the most frequently published tags.
+const positions = [
+  [30,40], [16,22], [48,18], [52,48], [28,66], [12,49], [32,7], [47,85], [12,86],
+  [75,21], [88,8], [87,36], [73,68], [87,54], [79,89],
+];
+// Stagger three columns on narrow screens so labels have their own space.
+const compactPositions = [
+  [49,26], [17,25], [82,10], [81,31], [49,47], [18,43], [17,6], [82,51], [48,6],
+  [49,66], [82,70], [17,63], [52,87], [82,91], [18,83],
+];
+const ranked = [...topics.keys()].sort((a,b) => topics.get(b)!.count - topics.get(a)!.count);
+const selected = new Set(ranked.filter(key => topics.get(key)!.count > 1).slice(0,positions.length));
+// Include neighbors for recurring subjects that would otherwise be isolated.
+for (const key of [...selected]) {
+  const neighbors = [...topics.get(key)!.links];
+  if (!neighbors.some(other => selected.has(other))) {
+    for (const other of neighbors.slice(0,2)) if (selected.size < positions.length) selected.add(other);
+  }
+}
+if (!selected.size) for (const key of ranked.slice(0,positions.length)) selected.add(key);
+const order: string[] = [];
+function visit(key: string) {
+  if (!selected.delete(key)) return;
+  order.push(key);
+  for (const other of topics.get(key)!.links) visit(other);
+}
+for (const key of ranked) visit(key);
+const nodes = order.map((key,i) => ({key, ...topics.get(key)!, x:positions[i][0], y:positions[i][1]}));
+const edges = nodes.flatMap((a,i) => nodes.slice(i+1).filter(b => a.links.has(b.key)).map(b => ({a,b})));
+---
+
+{nodes.length > 0 && <section aria-labelledby="topics">
+  <header>
+    <h2 id="topics">topics</h2>
+    <button type="button" data-motion hidden>pause motion</button>
+    <a href="/blog/tags">all tags →</a>
+  </header>
+  <div class="graph">
+    <svg aria-hidden="true" width="100%" height="100%">
+      {edges.map(({a,b}) => <line x1={`${a.x}%`} y1={`${a.y}%`} x2={`${b.x}%`} y2={`${b.y}%`} data-pair={`${a.key} ${b.key}`} />)}
+    </svg>
+    {nodes.map((node,i) => (
+      <a style={`--x:${node.x}%;--y:${node.y}%;--cx:${compactPositions[i][0]}%;--cy:${compactPositions[i][1]}%;--size:${Math.min(21, 5 + node.count * 3)}px`}
+         draggable="false"
+         href={`/blog/tags/${node.key}`} data-topic={node.key}
+         aria-label={`${node.label}, ${node.count} ${node.count === 1 ? 'post' : 'posts'}`}>
+        <span>{node.label}</span>
+      </a>
+    ))}
+  </div>
+</section>}
+
+<script>
+  function initGraph(graph: HTMLElement) {
+    const nodes = Array.from(graph.querySelectorAll<HTMLAnchorElement>('[data-topic]'), el => ({
+      el, label: el.querySelector('span')!, neighbors: new Set<HTMLAnchorElement>(),
+      homeX: 0, homeY: 0, margin: 0, x: 0, y: 0, vx: 0, vy: 0,
+    }));
+    type Node = typeof nodes[number];
+    const byKey = new Map(nodes.map(node => [node.el.dataset.topic!, node]));
+    const edges = Array.from(graph.querySelectorAll<SVGLineElement>('line'), line => {
+      const [a,b] = line.dataset.pair!.split(' ').map(key => byKey.get(key)!);
+      a.neighbors.add(b.el);
+      b.neighbors.add(a.el);
+      const {x1, y1, x2, y2} = line;
+      for (const coord of [x1, y1, x2, y2]) {
+        coord.baseVal.convertToSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_NUMBER);
+      }
+      return { line, a, b, x1: x1.baseVal, y1: y1.baseVal, x2: x2.baseVal, y2: y2.baseVal };
+    });
+
+    let drag: { node: Node; id: number; startX: number; startY: number; x: number; y: number; moved: boolean } | undefined;
+    let hovered: Node | undefined;
+    let focused: Node | undefined;
+    function highlight() {
+      const active = drag?.node ?? focused ?? hovered;
+      for (const {line,a,b} of edges) line.classList.toggle('connected', a === active || b === active);
+      for (const node of nodes) {
+        node.el.classList.toggle('muted', !!active && node !== active && !active.neighbors.has(node.el));
+      }
+    }
+
+    graph.classList.add('interactive');
+    let width = 0, height = 0;
+    function draw() {
+      for (const n of nodes) {
+        n.el.style.translate = `${n.x - n.homeX}px ${n.y - n.homeY}px`;
+      }
+      for (const {a,b,x1,y1,x2,y2} of edges) {
+        x1.value = a.x;
+        y1.value = a.y;
+        x2.value = b.x;
+        y2.value = b.y;
+      }
+    }
+    function measure() {
+      width = graph.clientWidth;
+      height = graph.clientHeight;
+      for (const n of nodes) {
+        // CSS centers the link on its layout origin; transforms do not affect offsets.
+        n.x = n.homeX = n.el.offsetLeft;
+        n.y = n.homeY = n.el.offsetTop;
+        n.margin = Math.max(22, n.label.offsetWidth / 2 + 2);
+        n.vx = n.vy = 0;
+      }
+      draw();
+    }
+    new ResizeObserver(measure).observe(graph);
+
+    let visible = false;
+    let frame = 0, last = 0, time = 0;
+    const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+    function tick(now: number) {
+      const dt = Math.min((now - last) / 1000, .033);
+      last = now;
+      time += dt;
+      const amplitude = width < 480 ? 4 : 9;
+      // Couple displacements rather than positions: each spring retains its original vector.
+      for (const {a,b} of edges) {
+        const strength = 6 * dt / Math.max(a.neighbors.size, b.neighbors.size);
+        const dx = (b.x - b.homeX - a.x + a.homeX) * strength;
+        const dy = (b.y - b.homeY - a.y + a.homeY) * strength;
+        a.vx += dx; a.vy += dy;
+        b.vx -= dx; b.vy -= dy;
+      }
+      const damping = Math.exp(-7 * dt);
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (n === drag?.node || n === focused || n === hovered) {
+          n.vx = n.vy = 0;
+          continue;
+        }
+        const x = n.homeX + amplitude * Math.sin(time * .84 + i * 2.4);
+        const y = n.homeY + amplitude * Math.cos(time * .67 + i * 1.7);
+        n.vx = (n.vx + (x - n.x) * 24 * dt) * damping;
+        n.vy = (n.vy + (y - n.y) * 24 * dt) * damping;
+        n.x = clamp(n.x + n.vx * dt, n.margin, width - n.margin);
+        n.y = clamp(n.y + n.vy * dt, 22, height - 28);
+      }
+      draw();
+      frame = requestAnimationFrame(tick);
+    }
+    function sync() {
+      if (visible && !document.hidden && document.documentElement.hasAttribute('data-moving')) {
+        if (!frame) {
+          last = performance.now();
+          frame = requestAnimationFrame(tick);
+        }
+      } else {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    }
+    document.addEventListener('motionchange', sync);
+    document.addEventListener('visibilitychange', sync);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(graph);
+    sync();
+
+    for (const node of nodes) {
+      const {el} = node;
+      let suppressClick = false;
+      el.onpointerenter = e => { if (e.pointerType !== 'touch') hovered = node; highlight(); };
+      el.onpointerleave = () => { if (hovered === node) hovered = undefined; highlight(); };
+      el.onfocus = () => { if (el.matches(':focus-visible')) focused = node; highlight(); };
+      el.onblur = () => { focused = undefined; highlight(); };
+      el.onpointerdown = e => {
+        if (drag || !e.isPrimary || e.button !== 0) return;
+        suppressClick = false;
+        drag = { node, id: e.pointerId, startX: e.clientX, startY: e.clientY, x: node.x, y: node.y, moved: false };
+        el.setPointerCapture(e.pointerId);
+        highlight();
+      };
+      el.onpointermove = e => {
+        if (!drag || drag.id !== e.pointerId || drag.node !== node) return;
+        const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+        if (!drag.moved) {
+          if (Math.hypot(dx, dy) < 5) return;
+          drag.moved = suppressClick = true;
+          el.classList.add('dragging');
+        }
+        node.x = clamp(drag.x + dx, node.margin, width - node.margin);
+        node.y = clamp(drag.y + dy, 22, height - 28);
+        if (!frame) draw();
+      };
+      el.onlostpointercapture = e => {
+        if (!drag || drag.id !== e.pointerId || drag.node !== node) return;
+        if (drag.moved) {
+          hovered = focused = undefined;
+          if (!document.documentElement.hasAttribute('data-moving')) {
+            node.x = drag.x;
+            node.y = drag.y;
+            draw();
+          }
+        }
+        drag = undefined;
+        el.classList.remove('dragging');
+        highlight();
+      };
+      el.onclick = e => {
+        if (suppressClick && e.detail !== 0) e.preventDefault();
+        suppressClick = false;
+      };
+    }
+  }
+  const graph = document.querySelector<HTMLElement>('.graph');
+  if (graph) initGraph(graph);
+</script>
+
+<style>
+  section { margin-top:2rem; padding-top:2rem; border-top:1px solid var(--border); }
+  header { display:flex; align-items:center; gap:1rem; color:var(--muted-foreground); font-size:.9em; }
+  header a { margin-left:auto; }
+  button { border:0; padding:0; background:none; font:inherit; color:inherit; cursor:pointer; }
+  header a:hover, button:hover { color:var(--foreground); }
+  .graph { height:325px; max-width:580px; margin:1.4rem auto 0; position:relative; isolation:isolate; }
+  svg { position:absolute; inset:0; overflow:visible; }
+  line { stroke:currentColor; stroke-opacity:.23; }
+  line.connected { stroke-opacity:.9; stroke:var(--primary); }
+  .graph a { position:absolute; left:var(--x); top:var(--y); display:grid; place-items:center; width:44px; height:44px; transform:translate(-50%,-50%); }
+  .interactive a { touch-action:none; user-select:none; cursor:grab; }
+  .graph a:is(:hover,:focus-visible,.dragging) { z-index:1; }
+  .graph a.dragging { cursor:grabbing; z-index:2; }
+  .graph a::before { content:''; width:var(--size); height:var(--size); background:currentColor; border-radius:50%; }
+  span { position:absolute; top:calc(50% + var(--size)/2 + 2px); white-space:nowrap; font-size:.75rem; line-height:1.25; letter-spacing:-.04em; color:var(--muted-foreground); background:var(--background); }
+  .graph a:is(:hover,:focus-visible) span { color:var(--foreground); text-decoration:underline; }
+  .muted { opacity:.38; }
+  @media(prefers-reduced-motion:no-preference) {
+    .graph a, line { transition:opacity .14s, stroke-opacity .14s; }
+  }
+  @media(max-width:560px) {
+    .graph { height:410px; }
+    .interactive a { left:var(--cx); top:var(--cy); }
+    span { font-size:.66rem; }
+  }
+</style>

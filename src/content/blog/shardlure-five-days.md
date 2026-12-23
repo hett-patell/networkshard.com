@@ -1,6 +1,6 @@
 ---
 title: "I Built a Honeypot Framework, Deployed It for 5 Days, and the Internet Showed Up With Malware and Opinions"
-description: "119,001 events. 1,120 unique IPs. 16 malware samples. 822 terminal recordings. The same Chinese worm. The same cryptominer. A 29MB botnet propagation binary. And a tool I wrote to make sense of all of it."
+description: "After five days my honeypot had heard from 1,120 IP addresses. I wanted to know how many of those visitors I’d met before."
 date: 2026-05-26
 category: "threat-intel"
 tags: ["ssh", "honeypot", "cowrie", "shardlure", "malware", "botnet", "oracle-cloud", "telemetry", "golang"]
@@ -9,25 +9,27 @@ cover: "/images/shardlure-dashboard.webp"
 coverAlt: "ShardLure telemetry dashboard — globe with attacker arcs, stats widgets, payload capture, and a live feed"
 ---
 
-Last month I ran a [48-hour Cowrie honeypot experiment](/blog/ssh-honeypot-48-hours) and catalogued the zoo that walked in. 38,208 events, 12 malware samples, three competing campaigns. It was a good time. The conclusion was "the internet is farming you" and also "this is deeply entertaining."
+One thing I left out of the [48-hour Cowrie post](/blog/ssh-honeypot-48-hours) was how I got all those nice little tables.
 
-But the tooling was held together with duct tape. JSON parsing scripts, manual `journalctl` exports, a Python data munger that ran once and was never spoken of again. Every time I wanted to check a stat, I was grepping 20MB of raw Cowrie logs like an animal.
+`grep`, mostly.
+
+There were 20 MB of Cowrie logs, a few JSON parsing scripts, manual `journalctl` exports and a bit of Python I ran once and would rather not discuss. Fine for writing one post. A bit much every time I wanted to know if the same bot had come back.
 
 So I built [ShardLure](https://github.com/hett-patell/ShardLure).
 
 Then I deployed it on my Oracle Cloud ARM VM, opened port 22, and left it running for five days.
 
-What follows is not a 48-hour snapshot. It's a sustained observation. Five days of watching the same botnets return, the same campaigns cycle, the same SSH keys get planted over and over. The novelty of the 48-hour experiment gave way to something more interesting: patterns. Rhythms. The daily commute of the internet's least creative criminals.
+They came back. Some even brought the same SSH keys.
 
 * * *
 
 ## What is ShardLure
 
-ShardLure is a Go tool I wrote specifically because I was tired of the workflow from the last post. It does one thing: takes the firehose of SSH honeypot telemetry (Cowrie JSON logs + OpenSSH journal lines) and turns it into something you can actually reason about.
+It's a Go program that reads Cowrie's JSON logs and the OpenSSH journal. Over those five days it saw 1,120 IP addresses. How many bots is that?
 
-The core idea is **actor clustering**. Instead of staring at 1,120 IP addresses and trying to figure out which ones are the same bot, ShardLure groups them by behaviour. Journal actors are clustered by their username playbook -- the distribution of usernames they try is their personality. Cowrie actors are clustered by HASSH fingerprint -- the SSH client's key exchange algorithm set, which is essentially a browser user-agent but for SSH.
+I still don't know. What I can do is group visits that look alike. For the journal I look at which usernames show up and how often. With Cowrie I also get a HASSH fingerprint, a shorthand for the combination of algorithms the SSH client offers when it connects.
 
-Same bot on three IPs? One actor. Different bot reusing a compromised IP? Different actors.
+I call each group an *actor*. Two machines running the same software can look identical to me, so don't read “actor” as “one person sitting at a keyboard.”
 
 It ships with:
 - **Dual ingest** from Cowrie JSON and journald

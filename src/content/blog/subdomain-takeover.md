@@ -1,19 +1,19 @@
 ---
 title: "I Thought I Found a Subdomain Takeover. I Had Not."
-description: "A false-positive investigation showing why suspicious DNS and verification records did not establish a claimable third-party resource."
+description: "The scanner said S3. The DNS records had other ideas. Here’s how we caught a false positive before calling it a takeover."
 date: 2025-07-05
 category: "research"
 tags: ["subdomain-takeover", "dns", "web-security"]
 readTime: "7 min read"
 ---
 
-A company was reportedly taking services offline. Kaif Shah and I asked the obvious security question: had any forgotten subdomain been left pointing at abandoned infrastructure?
+I got quite attached to the idea that we'd found a takeover. This was unfortunate, because we hadn't.
 
-Within minutes, an automated scanner labelled one host as a possible Amazon S3 takeover. For a moment, the story seemed to write itself.
+Kaif Shah and I had heard a company was taking some services offline. We wondered if they'd forgotten a subdomain in the process. A few minutes later our scanner printed `[S3 BUCKET]` next to a hostname. Well, that was quick.
 
-Then DNS ruined the story—in the useful way. The expected delegation was not there, the TXT response did not mean what we first thought it meant, and we could not establish an externally claimable resource. This was a false positive.
+Most of the time we spent on this went into figuring out why we *couldn't* back up those two words.
 
-The original target and timestamps are redacted. No current lookup or provider claim was performed for this rewrite, and the historical authorization and reporting records are not retained. The commands below preserve the workflow with an inert domain; no target screenshot is included because the available captures expose unredacted operational details.
+A note on the examples: I've changed the domain, omitted the dates and left out the target screenshots because they identify the system. I no longer have the permission or reporting records. I haven't revisited the host or tried to claim anything for this post.
 
 ## Enumeration before takeover scanning
 
@@ -49,7 +49,7 @@ The important flag was `-c`: it selected the fingerprint database used to classi
 
 ![Automated scanner output flagging a host as a possible S3 bucket takeover candidate](/images/blog/subdomain-takeover/1_stBzv0SOC1jbQJFOrxpHqQ.webp)
 
-*Scanner output associating a host with an S3 bucket takeover fingerprint. The tool labelled one host as `[S3 BUCKET]` based on a response pattern — a prioritization lead, not proof of DNS delegation, provider ownership, a missing resource, external claimability, or takeover.*
+*The scanner had recognised a familiar error page. I gave it credit for knowing quite a bit more than that.*
 
 The high thread count made the first pass fast, but it did not make the conclusion reliable. A stale fingerprint, generic error page, transient response, or virtual-host mismatch can all produce a candidate worth checking and nothing more.
 
@@ -200,4 +200,4 @@ For asset owners, prevention is mostly lifecycle discipline:
 
 A safe retest should confirm that DNS no longer routes to an abandoned service and that the provider no longer returns a missing-resource fingerprint. If provider claimability must be evaluated, the owner should do it in a controlled account or explicitly authorize a minimal test with cleanup steps. A TXT record alone is not a passing test.
 
-The best result from this investigation was not a takeover. It was catching our own reasoning before a scanner label became a vulnerability claim.
+I still like that screenshot. It takes about two seconds to read the line that got me excited, and the rest of this post to explain why I was wrong.

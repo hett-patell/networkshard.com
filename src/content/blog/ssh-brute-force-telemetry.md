@@ -9,11 +9,11 @@ cover: "/images/ssh-attacks-dashboard.webp"
 coverAlt: "SSH attack telemetry dashboard — globe with attacker locations, top countries, and a live feed"
 ---
 
-I provisioned an Oracle Cloud ARM VM a few months ago. It runs Jellyfin, holds my recon tooling, and otherwise sits there breathing quietly into the void. Today, on a whim, I ran `sudo journalctl -u ssh -S "30 days ago"` and grepped for failed logins.
+I have an ARM VM on Oracle Cloud. Among other things, it runs Jellyfin. Today I got curious about who else had been trying to log into my media server.
 
-**1,595 brute-force attempts. 64 unique source IPs. ~20 countries.**
+I pulled a month of SSH logs with `sudo journalctl -u ssh -S "30 days ago"` and counted the failed logins. **1,595 attempts from 64 IPs** across roughly 20 countries.
 
-I knew this was a thing. Every public IPv4 with port 22 open gets scanned within minutes of going up; this is well-documented. But knowing it and watching 1,500 strangers personally try to log in as `admin` are two very different feelings, and I was emotionally unprepared for the second one.
+I expected `root`. I wasn't expecting fourteen attempts to log in as `jacob`.
 
 * * *
 
@@ -32,11 +32,11 @@ Top source IPs over 30 days, sorted by sheer determination:
     46  111.52.249.29     Shanxi, CN              China Mobile
 ```
 
-There is a single bot in Betim, Brazil that has tried 582 times this month. No backoff, no IP rotation, just one machine somewhere outside Belo Horizonte dialing my SSH like a stalker ex who hasn't gotten the message. I almost respect it.
+One address geolocated to Betim, Brazil, accounts for 582 attempts. That's more than a third of my month, right there in one row.
 
-Then there's the cluster on "Unmanaged LTD" in Rushden, England. They have a real website. They describe themselves as "providing reliable hosting solutions". I am sure they are very reliable. The 3,000+ failed login attempts I have received from their network speak for themselves.
+A few of the others belong to a provider in Rushden, England, called “Unmanaged LTD”. Their website promises “reliable hosting solutions”. Well, the connections certainly kept coming.
 
-The rest of the list is the usual buffet: abused cloud hosting (IONOS, Azure, GCP, Tencent, UCloud all show up further down), residential ISPs in BR/CN/VN/NG, and a couple of mobile carriers whose customers are presumably running malware they bought as a phone game.
+Further down I saw cloud providers, residential ISPs and a couple of mobile carriers. That's where the connections came from, as far as my server can tell. Who was on the other end is anyone's guess.
 
 * * *
 
@@ -63,7 +63,7 @@ A few of these deserve a closer look.
 
 **`controll`**. 15 attempts. They misspelled "control" in the wordlist. I think this typo has been propagating through botnet codebases for the better part of a decade. Some kid copy-pasted it once in 2014 and now it is part of internet history. Future archaeologists will find `controll` in our digital sediment.
 
-**`jacob`**. 14 attempts. There is a Jacob, somewhere out there, who set up a server, used his own first name as the SSH login, picked a password like `jacob123`, and got pwned. The botnet remembers. Jacob's mistake will outlive him. I think about Jacob a lot.
+**`jacob`**. 14 attempts. I have no idea how Jacob got on the list. Somewhere in the world there might be a perfectly ordinary sysadmin called Jacob wondering why his name keeps turning up in posts like this one. Sorry, Jacob.
 
 **`solana`, `sol`, `solv`, `jito`, `validator`, `raydium`, `shredstream`**. Combined ~109 hits this month. Bots have figured out that hobbyists are running Solana validators on commodity VMs with painfully predictable usernames. If you have a validator running and your SSH user is literally `sol`, please know that at this exact moment the entire internet is taking turns trying to crack your account. Make better choices.
 

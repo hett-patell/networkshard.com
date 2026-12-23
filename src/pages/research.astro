@@ -1,0 +1,129 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import { getPostSlug, getPublishedPosts } from '../lib/posts';
+import { advisories, recognition } from '../lib/research';
+import { SOCIAL } from '../lib/site';
+import { categoryUrl } from '../lib/taxonomy';
+
+const studySlugs = [
+  'one-app-ninety-one-tenants',
+  'shardlure-the-dashboard-was-lying',
+  'from-dorks-to-defense',
+];
+const posts = await getPublishedPosts();
+const studies = posts.filter((post) => studySlugs.includes(getPostSlug(post)));
+const certStudy = studies.find((post) => getPostSlug(post) === 'from-dorks-to-defense');
+
+const timeline = [
+  ...recognition,
+  ...advisories.map(({ published, vendor, id }) => ({
+    date: published,
+    title: `${vendor} published ${id}`,
+    detail: '',
+    href: `#${id}`,
+    source: 'Advisory',
+  })),
+].sort((a, b) => b.date.localeCompare(a.date));
+
+function formatDate(date: string) {
+  if (date.length === 4) return date;
+  return new Date(date).toLocaleDateString('en-US', {
+    timeZone: 'UTC', year: 'numeric', month: 'short', day: date.length === 10 ? 'numeric' : undefined,
+  });
+}
+---
+
+<BaseLayout
+  title="Security research — Het Patel"
+  description="Het Patel’s public disclosure timeline, NASA, CERT-In and Zyte recognition, InvenTree and Froxlor advisories, and selected security case studies."
+  image={`${Astro.site}og/categories/research.png`}
+>
+  <header class="pb-3 md:pb-6">
+    <h1 class="text-4xl font-bold tracking-[-0.05em] text-foreground md:text-6xl">Security research</h1>
+    <p class="mt-5 max-w-2xl leading-relaxed text-muted-foreground">
+      I’m <a href="/about">Het Patel</a>. I study how applications handle identity, permissions and data. Here’s what I’ve reported, who else contributed and what the public records show.
+    </p>
+    <nav class="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-xs" aria-label="On this page">
+      <a href="#recognition">Recognition</a>
+      <a href="#advisories">CVE advisories</a>
+      <a href="#publications">Case studies</a>
+    </nav>
+  </header>
+
+  <section id="recognition" aria-labelledby="timeline">
+    <h2 id="timeline">Recognition &amp; disclosure timeline</h2>
+    <p class="mb-5 mt-2 text-sm text-muted-foreground">
+      Dates mark public acknowledgments and advisory publications, not private report dates.
+    </p>
+    <ol>
+      {timeline.map((event) => (
+        <li class="grid items-baseline gap-x-5 gap-y-1 py-4 sm:grid-cols-[6.25rem_minmax(0,1fr)_auto]">
+          <time datetime={event.date} class="text-xs text-muted-foreground">{formatDate(event.date)}</time>
+          <div>
+            <h3 class="font-semibold">{event.title}</h3>
+            {event.detail && <p class="mt-1 text-xs leading-relaxed text-muted-foreground">{event.detail}</p>}
+          </div>
+          <a href={event.href} class="mt-1 w-fit text-xs sm:mt-0" aria-label={`${event.source}: ${event.title}`}>
+            {event.source} <span aria-hidden="true">{event.href.startsWith('#') ? '↓' : '↗'}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    {certStudy && (
+      <p class="mt-4 text-sm text-muted-foreground">
+        In my <a href={`/blog/${getPostSlug(certStudy)}`}>redacted CERT-In case study</a>, I explain what the two listings document and what they leave open.
+      </p>
+    )}
+  </section>
+
+  <section id="advisories" aria-labelledby="advisories-heading">
+    <h2 id="advisories-heading">Published CVE advisories</h2>
+    <p class="mb-5 mt-2 text-sm text-muted-foreground">
+      The maintainers credit me as a reporter under <a href={SOCIAL.github}>@hett-patell</a>. Each entry lists the roles and score from the vendor advisory.
+    </p>
+    {advisories.map((advisory) => {
+      const reading = posts.find((post) => getPostSlug(post) === advisory.related.slug);
+      return (
+        <article id={advisory.id} class="grid gap-3 border-t border-border py-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-5">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs sm:block">
+            <p class="font-semibold text-primary">{advisory.id}</p>
+            <p class="text-muted-foreground sm:mt-1">CVSS {advisory.score}</p>
+          </div>
+          <div>
+            <p class="mb-1 text-xs text-muted-foreground">{advisory.vendor} · <time datetime={advisory.published}>{formatDate(advisory.published)}</time></p>
+            <h3 class="text-base font-bold leading-snug">{advisory.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{advisory.impact}</p>
+            <p class="mt-3 text-xs leading-relaxed">{advisory.credits}</p>
+            <div class="mt-4 flex flex-wrap gap-x-5 gap-y-3 text-xs">
+              <a href={advisory.href} aria-label={`${advisory.vendor} advisory for ${advisory.id}`}>Vendor advisory <span aria-hidden="true">↗</span></a>
+              {reading && <a href={`/blog/${advisory.related.slug}`}>Related reading: {advisory.related.topic}</a>}
+            </div>
+          </div>
+        </article>
+      );
+    })}
+  </section>
+
+  <section id="publications" aria-labelledby="publications-heading">
+    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+      <h2 id="publications-heading">Case studies &amp; publications</h2>
+      <a href={categoryUrl('research')} class="text-xs">All research articles <span aria-hidden="true">→</span></a>
+    </div>
+    <PostList posts={studies} />
+  </section>
+</BaseLayout>
+
+<style>
+  section, article { scroll-margin-top: 5rem; }
+  section + section { margin-top: 1.5rem; }
+  h2 { font-size: 1.15rem; font-weight: 700; line-height: 1.35; letter-spacing: -.03em; }
+  a {
+    color: var(--primary-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: .25rem;
+  }
+  a:hover, a:focus-visible { text-decoration-color: currentColor; }
+</style>

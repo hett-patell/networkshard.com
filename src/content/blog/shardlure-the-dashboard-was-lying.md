@@ -1,23 +1,27 @@
 ---
 title: "My Honeypot Dashboard Was Lying to Me for Two Weeks (and I Wrote It)"
-description: "273,469 events. 2,654 IPs. 54 countries. And a dashboard that confidently told me '7 countries' and '200 sessions' and a graph that quietly hid 95% of the data. The story of shipping v1.9 of ShardLure: not new attacks, but every way a tool misrepresents scale — and how I caught it."
+description: "My map put India first with 9,500 hits. On the same screen, a single IP in Brazil had 64,577. A friend asked me how that worked."
 date: 2026-06-04
 category: "research"
 tags: ["ssh", "honeypot", "cowrie", "shardlure", "golang", "sqlite", "telemetry", "code-review", "data-integrity", "oracle-cloud"]
 readTime: "16 min read"
 ---
 
-A month ago I ran a [48-hour Cowrie experiment](/blog/ssh-honeypot-48-hours) and met the zoo. Two weeks ago I [deployed ShardLure for five days](/blog/shardlure-five-days) and watched the zoo settle into routines. The arc of those two posts was the same: the internet shows up, tries `root:123456` a few thousand times, drops a cryptominer, and leaves. Entertaining. Predictable.
+A friend asked me why India was first on the map.
 
-This post is different. The honeypot kept running — it's at **273,469 events and 18 days** as I write this — but the new attacks weren't the story. The story is that I spent a week doing a deep review of my own tool and discovered, repeatedly, that **the dashboard was lying to me.** Not maliciously. Not with bugs that crashed anything. With the quiet, confident, plausible kind of wrong that you only catch if you go and ask the database the same question directly.
+According to my dashboard, India had about 9,500 hits. A little further down, on the very same screen, **one IP in Brazil had 64,577**.
 
-So this is the v1.9 post. Less malware zoo, more "every way a piece of software can misrepresent scale while looking completely fine." If you've ever trusted a number on a dashboard, this one's for you.
+I'd written both panels.
+
+If you read the [48-hour experiment](/blog/ssh-honeypot-48-hours) or the [first five days of ShardLure](/blog/shardlure-five-days), you know how much I like that globe. I'd spent a fair bit of time making it look right. Apparently I could've spent some of that time adding up the numbers underneath it.
+
+I spent the next week checking the dashboard against SQLite. Here's what changed in v1.9.
 
 * * *
 
 ## The numbers (the real ones, this time)
 
-**18 days. 273,469 Cowrie + journal events. 2,654 unique IPs. 77,693 sessions. 2,257 unique malware/script payloads. 54 countries.**
+For reference, here's what was in the database after 18 days of collecting Cowrie and journal events.
 
 | Metric | Value |
 |---|---|
@@ -42,7 +46,7 @@ Event breakdown:
 | tunnel attempt | 88 |
 | file_upload (SFTP) | 85 |
 
-Hold onto a couple of those numbers — **2,654 IPs**, **54 countries**, **77,693 sessions** — because the entire point of this post is that for most of those two weeks, my dashboard would have told you they were something much smaller and much wronger.
+The two rows I'd like you to remember are countries and sessions. The dashboard said **7** and **200**.
 
 * * *
 
@@ -76,11 +80,13 @@ ShardLure's whole pitch is "turn the firehose into something you can reason abou
 
 The Overview tab proudly displayed **7 countries**. The globe's "By country" chart showed seven flags. Meanwhile the actor list in the very same API response contained IPs from twenty-two distinct countries, and the database had **54**.
 
-Why 7? Because the country counter was computed from the *top-25 source IPs* — the only IPs the chart bothered to geolocate per render. Twenty-five IPs happen to span seven countries. The number wasn't "countries that attacked me." It was "countries among my 25 loudest attackers," wearing a label that said "countries." Off by a factor of 7.
+Why seven? I only looked up locations for the 25 busiest IPs when I drew the chart. Those 25 happened to come from seven countries. Then I reused the result for the counter above it.
+
+Imagine counting the countries represented at the Olympics by looking at the first 25 people across the finish line in the marathon. That's roughly what I'd done.
 
 ### Lie #2: Brazil wasn't on the map
 
-This is the one that actually tipped me off, because a friend looked at the globe and asked why the "Attack Geography" panel said India was #1 (~9,500) when the top-IPs table clearly showed a Brazilian IP with 64,577 hits.
+Back to my friend's question. Brazil didn't just come second. That IP wasn't contributing a single hit to the map.
 
 Turns out "Attack Geography" was computed *client-side*, in JavaScript, by summing per-actor event counts over the **most-recently-seen 80 actors**. The Brazilian monster wasn't recently active in that exact window, so it fell off the list — and with it, all 64,577 of its hits. The chart was showing "geography of whoever logged in most recently," not "geography of the attack." A single IP responsible for a quarter of all traffic was simply *absent* from the geography view.
 
@@ -185,6 +191,6 @@ The installer will hold your hand from "I have a fresh VPS" to "the globe is spi
 
 The honeypot is, once again, still running as you read this. `200.187.161.164` in Brazil is presumably still adding to its 64,577. Somewhere a bot in Madrid is *not* trying anymore, having retired at 8,343, and I think about it more than I should.
 
-The difference this time is that when I check the dashboard with coffee, I can finally believe the numbers. 273,469 events. 2,654 machines. 54 countries. All of them true, all of them computed twice, all of them refusing to round 54 down to 7 to make a chart look tidier.
+And to answer the question that started all this: Brazil came first. 66,320 hits.
 
-The internet is still farming me. But now my instruments are honest about the harvest. And the globe still spins.
+I kept the globe, obviously.

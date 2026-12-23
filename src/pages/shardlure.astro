@@ -3,41 +3,78 @@ import ShardProjectLayout from "../layouts/ShardProjectLayout.astro";
 import { getShardProject } from "../lib/shard-projects";
 
 const project = getShardProject("shardlure")!;
+// Published event counts from the 18-day dashboard audit, descending by frequency.
+const events = [
+  { kind: "Connection", count: 153096 },
+  { kind: "Failed password", count: 78619 },
+  { kind: "Command", count: 27044 },
+  { kind: "Invalid user", count: 9861 },
+  { kind: "Login accepted", count: 2654 },
+  { kind: "File download", count: 2022 },
+  { kind: "Tunnel attempt", count: 88 },
+  { kind: "File upload", count: 85 },
+];
+const stages = [
+  ["Collect", "Cowrie records SSH sessions. System journal entries add a second view of connection activity."],
+  ["Group", "ShardLure compares SSH client fingerprints (HASSH) and username patterns across IPs. Shared software can explain a match, so a cluster is a lead, not proof of identity."],
+  ["Report", "The Go service queries SQLite for the selected time window. The dashboard maps activity, and STIX 2.1 exports let analysts share indicators."],
+];
 ---
 
 <ShardProjectLayout project={project}>
-  <!-- ShardLure-specific: enrichment pipeline visual -->
-  <section>
-    <h2 class="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/60 mb-4">
-      Enrichment Pipeline
-    </h2>
-    <div class="bento-card p-5 md:p-6">
-      <div class="flex flex-col gap-3 font-mono text-xs">
-        <div class="flex items-center gap-3">
-          <span class="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-muted text-primary text-[10px] font-bold">1</span>
-          <span class="text-foreground/90">SSH session captured via Cowrie / journalctl</span>
-        </div>
-        <div class="ml-3.5 border-l border-border/60 h-3"></div>
-        <div class="flex items-center gap-3">
-          <span class="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-muted text-primary text-[10px] font-bold">2</span>
-          <span class="text-foreground/90">HASSH fingerprint + username playbook extraction</span>
-        </div>
-        <div class="ml-3.5 border-l border-border/60 h-3"></div>
-        <div class="flex items-center gap-3">
-          <span class="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-muted text-primary text-[10px] font-bold">3</span>
-          <span class="text-foreground/90">7-provider IP enrichment (AbuseIPDB, VT, GreyNoise, Shodan...)</span>
-        </div>
-        <div class="ml-3.5 border-l border-border/60 h-3"></div>
-        <div class="flex items-center gap-3">
-          <span class="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-muted text-primary text-[10px] font-bold">4</span>
-          <span class="text-foreground/90">Actor clustering and intent classification</span>
-        </div>
-        <div class="ml-3.5 border-l border-border/60 h-3"></div>
-        <div class="flex items-center gap-3">
-          <span class="inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-muted text-primary text-[10px] font-bold">5</span>
-          <span class="text-foreground/90">STIX 2.1 IOC export + globe dashboard</span>
-        </div>
+  <Fragment slot="story">
+    <section class="border-b border-border py-8 md:py-10">
+      <p class="mb-3 text-xs uppercase tracking-[0.16em] text-primary">Case study · SSH telemetry</p>
+      <h2 class="text-2xl font-semibold tracking-tight md:text-3xl">Why did the session count stop at 200?</h2>
+      <p class="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">I built ShardLure to spot recurring behaviour across changing IP addresses. After 18 days, the dashboard still showed exactly 200 sessions, even when I changed the date range. A direct count in SQLite returned 77,693. The interface had mistaken the size of one page for the entire dataset.</p>
+      <figure class="mt-6">
+        <a href="/images/shardlure-dashboard.webp">
+          <img src="/images/shardlure-dashboard.webp" width="1600" height="758" alt="ShardLure dashboard with a globe of SSH connections, activity feed and summary panels" class="w-full border border-border" />
+        </a>
+        <figcaption class="mt-2 text-xs leading-5 text-muted-foreground">Earlier dashboard from the <a class="text-primary hover:underline" href="/blog/shardlure-five-days">five-day field report</a>, before the count corrections.</figcaption>
+      </figure>
+    </section>
+
+    <figure class="border-b border-border py-8 md:py-10">
+      <figcaption>
+        <p class="text-xs uppercase tracking-[0.16em] text-primary">17 May – 4 June 2026</p>
+        <h2 class="mt-3 text-2xl font-semibold tracking-tight">273,469 events by type</h2>
+        <p class="mt-2 text-sm leading-6 text-muted-foreground">One session can produce many events. Connections alone accounted for more than half of the records from 2,654 source IPs.</p>
+      </figcaption>
+      <dl class="my-6 space-y-3 text-xs tabular-nums sm:text-sm">
+        {events.map(({ kind, count }) => (
+          <div class="grid grid-cols-[7rem_1fr_4rem] items-center gap-2 sm:grid-cols-[10rem_1fr_5rem] sm:gap-4">
+            <dt>{kind}</dt>
+            <dd class="col-span-2 flex items-center gap-2 sm:gap-4">
+              <span aria-hidden="true" class="h-2 flex-1 bg-muted"><span class="block h-full bg-primary" style={`width:${100 * count / events[0].count}%`}></span></span>
+              <span class="w-16 text-right sm:w-20">{count.toLocaleString("en-US")}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <a class="text-xs text-primary hover:underline" href="/blog/shardlure-the-dashboard-was-lying">Source: the 18-day dashboard audit →</a>
+    </figure>
+
+    <section class="border-b border-border py-8 md:py-10">
+      <h2 class="text-2xl font-semibold tracking-tight">From session to dashboard</h2>
+      <ol class="mt-6 grid gap-5 md:grid-cols-3">
+        {stages.map(([label, detail], index) => (
+          <li class="border-t border-border pt-4">
+            <h3 class="font-semibold"><span class="mr-3 text-xs text-primary">0{index + 1}</span>{label}</h3>
+            <p class="mt-2 text-sm leading-6 text-muted-foreground">{detail}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="border-b border-border py-8 md:py-10">
+      <h2 class="text-2xl font-semibold tracking-tight">Counting everything without blocking collection</h2>
+      <div class="mt-4 max-w-2xl space-y-4 text-sm leading-7 text-muted-foreground">
+        <p>I compared each widget’s API response with a direct database query. The session list could stay short as long as the label made the distinction clear: <strong class="text-foreground">newest 200 of 77,693 sessions</strong>.</p>
+        <p>Reading the full time window exposed a second problem. A long chart query held the only database connection, so incoming events had to wait. I kept writes sequential but allowed concurrent reads with SQLite’s write-ahead log.</p>
+        <p>To check the fix, I held a slow read open in a test. A new write completed in about a second while the read was still running.</p>
       </div>
-    </div>
-  </section>
+      <a class="mt-5 inline-block text-sm text-primary hover:underline" href="/blog#series">Read the honeypot series →</a>
+    </section>
+  </Fragment>
 </ShardProjectLayout>

@@ -9,9 +9,11 @@ readTime: "11 min read"
 
 I've written about [what walks into a honeypot](/blog/ssh-honeypot-48-hours), [how it settles into routines](/blog/shardlure-five-days), and [how I made the dashboard stop lying about it](/blog/shardlure-the-dashboard-was-lying). The most common reply has been some flavour of: *"okay, how do I run one myself?"*
 
-This is that guide. By the end you'll have a real SSH honeypot collecting live attacker telemetry, with a dashboard that spins a globe of red arcs at you, on a VPS you control. It takes about ten minutes, most of which is the installer building Cowrie while you drink coffee.
+Fair question. I've written three posts about the thing and still haven't explained how to get it running.
 
-The tool is [ShardLure](https://github.com/hett-patell/ShardLure) — a Go-based intel layer that sits on top of [Cowrie](https://github.com/cowrie/cowrie), the SSH honeypot. ShardLure handles the entire setup, moves your real SSH out of harm's way, and turns the firehose of failed logins into something you can actually read.
+[Cowrie](https://github.com/cowrie/cowrie) is the bit that pretends to be an SSH server. [ShardLure](https://github.com/hett-patell/ShardLure) is the bit I wrote to read the logs, draw the globe and handle the setup. On a fresh VPS it takes about ten minutes, most of which you'll spend watching Cowrie build.
+
+The part I'd read twice is where you check that *you* can still log in.
 
 > **One rule before anything else:** this moves your real SSH off port 22. Keep your current SSH session open and verify the new port works *before* you close it. The installer forces you to do this — but I'm telling you anyway, because "I locked myself out at 2am" is a genre of story I'd like to retire.
 
@@ -255,8 +257,6 @@ It restores your original sshd config from the backup, stops and removes both sy
 - **Keep bait credentials fake.** Don't get clever and put "almost real" keys in the decoy files. A human auditing them for 30 seconds will clock the fake Stripe keys — that's fine, bots are the customer.
 - **This makes your server marginally safer and mostly more interesting.** It moves your real SSH to a private port (good) and runs a convincing fake one (fun). The real payoff is intel: you learn exactly what botnets do to a box that looks like yours.
 
-That's the whole thing. Clone, run one command, paste your key, verify, done. Then check the globe with your morning coffee and watch a few hundred machines in a dozen countries fail to break into a server that's lying to all of them.
-
-The internet is a loud neighbourhood. Might as well have a good peephole.
+Once you've checked that you can get back in, you're done. If you end up spending longer watching the globe than you spent installing it, well, that makes two of us.
 
 → [ShardLure on GitHub](https://github.com/hett-patell/ShardLure)

@@ -1,6 +1,6 @@
 ---
 title: "What Google Can Reveal About Your Attack Surface—and What It Cannot"
-description: "A defensive method for reviewing indexed exposure within authorized scope while separating search results from verified security findings."
+description: "Google found a page you didn’t expect. Is it still there? Should it be public? Here’s how I separate a surprising search result from a real exposure."
 date: 2025-04-24
 category: "guides"
 tags: ["google-dorks", "recon", "osint"]
@@ -9,11 +9,13 @@ readTime: "15 min read"
 
 ## Search is a lead, not a backdoor
 
-I use advanced Google queries as one input to an attack-surface review. They tell me that Google associated a URL, title, snippet, or document with a query at a particular time. They do not give me privileged access, and they do not turn an indexed page into a vulnerability.
+Suppose Google shows you a result called `internal-roadmap.pdf` on your own site. How worried should you be?
 
-That distinction sounds obvious until a result contains a dramatic filename. A result for `internal-roadmap.pdf` proves only that Google returned that result. The document may be intentionally public, removed, replaced, protected now, or represented by a stale snippet. I need an authorized live check and the owner's intended-access policy before I can call it exposure.
+I'd quite like to know who named the file, for a start.
 
-This guide stays on an owned or explicitly authorized domain. I am restoring the useful part of the old “Google dorks” method—the progression from one operator to a composed query—without restoring target-hunting recipes, credential searches, or breach anecdotes that had no supporting evidence.
+Maybe it was the roadmap your team presented at a public conference last year. Maybe somebody deleted it on Tuesday and Google hasn't caught up yet. Or maybe you really did publish next quarter's plans by accident. All three can look exactly the same in a search result.
+
+That's why I like doing this on a site I control. I get to decide in advance which pages should be public, and I can tell when Google gets it wrong. Stick to your own domain or one you have explicit permission to review.
 
 ## Build a controlled domain first
 
@@ -278,4 +280,4 @@ Checked 29 July 2026:
 - Google Search Central, [Introduction to `robots.txt`](https://developers.google.com/search/docs/crawling-indexing/robots/intro) — crawl-control behavior and why it is not access control.
 - Google Search Central, [Removals and SafeSearch reports tool](https://developers.google.com/search/docs/crawling-indexing/remove-information) — temporary urgent hiding versus durable removal, authentication, or `noindex`.
 
-I recheck these primary sources before each review. Search syntax and removal behavior change; a copied “ultimate dork list” does not.
+The date above is there for a reason. Google changes things. If this post and the docs disagree by the time you read it, go with the docs.

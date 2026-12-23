@@ -1,15 +1,19 @@
 ---
 title: "The Invoice Number Changed. Did the Authorization Decision?"
-description: "A historical invoice authorization concern recast as a controlled two-account method for testing and preventing broken object-level authorization."
+description: "I saw two different invoices. What I didn’t save was proof of who owned the second one. Here’s why that matters."
 date: 2025-06-15
 category: "research"
 tags: ["idor", "web-security", "bug-bounty"]
 readTime: "6 min read"
 ---
 
-The invoice route put a sequential number in front of me. I was authenticated to a test account, opened its invoice, changed only that number, and received a page whose invoice fields differed in the same session. The technical question was not whether the identifier was guessable. It was whether the server repeated the object-authorization decision after the identifier changed.
+I can show you two invoices. I can tell you which account I was logged into and which of the two invoices the shop gave me.
 
-Amish Patel and Lay Patel at Hacker4Help provided guidance while this work was prepared as part of a cybersecurity learning initiative. The target was a redacted beta e-commerce platform. The historical record preserves the route shape, sequence, and distinct invoice pages, but not a controlled second account or an ownership export. That boundary matters when interpreting the comparison.
+Whose was the other one?
+
+That question should've been easy. I was using a test account on a beta shopping site, and I kept both pages. What I didn't keep was a record linking the second invoice to its owner. There's no second test account in my notes to settle it either.
+
+This was part of a learning initiative at Hacker4Help, with guidance from Amish Patel and Lay Patel. I've left the shop's name out.
 
 ## Baseline: the test account's invoice
 
@@ -46,7 +50,7 @@ The values are inert representations of the visible fields, not a byte-for-byte 
 
 ![Test account invoice print page showing the baseline invoice fields—the invoice the account was meant to access](/images/blog/why-idors-are-everywhere/1_QiG3-3uCdmdeR9J5xOAHNw.webp)
 
-*The authenticated test account's own invoice print page. This is the baseline document: the account had a legitimate relationship to this invoice, and rendering it was the expected authorization outcome. Dummy test data is visible in the account and transaction fields.*
+*My receipt, with dummy customer and transaction details. So far the shop is doing exactly what I paid it to do.*
 
 ## Variant: change one object reference
 
@@ -181,6 +185,6 @@ The server should derive identity from the verified session, deny by default whe
 
 ## The practical lesson
 
-A sequential number is a lead, not a vulnerability. The useful evidence is the controlled comparison: baseline object, one changed reference, distinct response, ownership fixture, reciprocal policy checks, and a stop condition.
+A shop is allowed to show me two different invoices. I might have bought two things.
 
-In the historical test, the first three pieces survive and the ownership fixture does not. Keeping that gap visible is more accurate than erasing the technical sequence or overstating it. The regression matrix shows exactly what would turn the concern into a proved owner/non-owner authorization result—and exactly what the application must continue to enforce.
+That's the embarrassingly simple explanation my screenshots can't rule out. I can show you the pages were different. I can't tell you the second one belonged to somebody else.
