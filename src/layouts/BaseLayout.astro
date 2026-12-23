@@ -147,7 +147,7 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
           <input
             id="search-input"
             placeholder="Search the archive"
-            class="w-full h-12 pl-12 pr-12 bg-transparent border-0 text-sm outline-none placeholder:text-muted-foreground"
+            class="w-full h-12 pl-12 pr-12 bg-transparent border-0 text-sm placeholder:text-muted-foreground"
             aria-label="Search articles"
             type="text"
           />
@@ -158,7 +158,9 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
       </div>
 
       <div id="search-results" class="search-dialog__box relative z-10 mt-2 max-h-[60vh] overflow-y-auto">
-        <div class="p-4 text-xs text-muted-foreground">Start typing to search posts.</div>
+        <div id="search-status" role="status" class="p-4 text-xs text-muted-foreground"></div>
+        <button hidden type="button" id="search-retry" class="mx-4 mb-3 py-2 underline cursor-pointer">Retry</button>
+        <div id="search-items"></div>
       </div>
     </div>
   </div>
@@ -260,25 +262,36 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
       const searchButton = document.querySelector('[aria-controls="search-dialog"]');
       const dialog = document.getElementById('search-dialog');
       const input = document.getElementById('search-input');
-      const results = document.getElementById('search-results');
-      let posts = [];
-      let loaded = false;
+      const results = document.getElementById('search-items');
+      const status = document.getElementById('search-status');
+      const retry = document.getElementById('search-retry');
+      let posts;
+      let loading = false;
 
       async function loadPosts() {
-        if (loaded) return;
+        if (posts) return render();
+        if (loading) return;
+        loading = true;
+        retry.hidden = true;
+        status.textContent = 'Loading posts…';
         try {
           const res = await fetch('/blog/search.json');
-          if (!res.ok) return;
-          posts = await res.json();
-          loaded = true;
+          if (!res.ok) throw new Error();
+          const data = await res.json();
+          if (!Array.isArray(data)) throw new Error();
+          posts = data;
         } catch {
-          // ignore
+          status.textContent = 'Could not load posts.';
+          retry.hidden = false;
+        } finally {
+          loading = false;
         }
+        if (isOpen()) render();
       }
 
-      function render(query) {
-        if (!results) return;
-        const q = (query || '').toLowerCase().trim();
+      function render() {
+        if (!posts) return;
+        const q = input.value.toLowerCase().trim();
         const filtered = !q
           ? posts.slice(0, 4)
           : posts.filter((p) =>
@@ -286,8 +299,10 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
               (p.description && p.description.toLowerCase().includes(q))
             ).slice(0, 20);
 
+        status.hidden = filtered.length > 0;
         if (!filtered.length) {
-          results.innerHTML = '<div class="p-4 text-xs text-muted-foreground">No matches found.</div>';
+          results.replaceChildren();
+          status.textContent = 'No matches found.';
           return;
         }
 
@@ -334,13 +349,8 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
         dialog.classList.remove('hidden');
         dialog.classList.add('flex');
         document.body.style.overflow = 'hidden';
-        loadPosts().then(() => {
-          render('');
-          if (input) {
-            input.value = '';
-            setTimeout(() => input.focus(), 10);
-          }
-        });
+        input.focus();
+        loadPosts();
       }
 
       function closeDialog() {
@@ -367,9 +377,10 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
         closeDialog();
       });
 
-      input?.addEventListener('input', (e) => {
-        const target = e.target;
-        render(target && 'value' in target ? target.value : '');
+      input.addEventListener('input', render);
+      retry.addEventListener('click', () => {
+        input.focus();
+        loadPosts();
       });
 
       // Keep Tab focus inside the dialog while it is open.
@@ -411,22 +422,19 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
        Cloudflare Worker, which forwards them to GoatCounter's API, instead of
        GoatCounter's count.js, which ad/tracker blockers refuse to load. The
        about page's view count reads the total back from the same worker. -->
-  <script is:inline>
+  <script>
+    import { analyticsOptedOut } from '../lib/analyticsPrivacy';
     (function () {
-      var localHostnames = ['localhost', '127.0.0.1', '::1'];
-      if (localHostnames.includes(location.hostname) || location.protocol === 'file:') return;
-      if (navigator.webdriver) return;
-      var body = JSON.stringify({
-        p: location.pathname,
-        t: document.title,
-        r: document.referrer,
-      });
-      var url = 'https://networkshard-views-proxy.awesomehet1.workers.dev/hit';
-      // text/plain keeps this a simple request: no CORS preflight.
-      try {
-        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' }))) return;
-      } catch (e) {}
-      fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'text/plain' }, keepalive: true, mode: 'no-cors' }).catch(function () {});
+      if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.protocol === 'file:') return;
+      if (navigator.webdriver || analyticsOptedOut()) return;
+      fetch('https://networkshard-views-proxy.awesomehet1.workers.dev/hit', {
+        method: 'POST',
+        body: JSON.stringify({ p: location.pathname }),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        keepalive: true,
+        mode: 'no-cors',
+      }).catch(() => {});
     })();
   </script>
 
@@ -435,6 +443,26 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
       <!-- Copy button on code blocks (blog pages only) -->
       <script is:inline>
         document.addEventListener('DOMContentLoaded', () => {
+          function enableCopy(btn, getText) {
+            const status = document.createElement('span');
+            status.className = 'copy-status';
+            status.role = 'status';
+            btn.after(status);
+            let timer;
+            btn.addEventListener('click', async () => {
+              clearTimeout(timer);
+              try {
+                await navigator.clipboard.writeText(getText());
+                status.textContent = 'Copied';
+              } catch {
+                status.textContent = 'Copy failed';
+              }
+              timer = setTimeout(() => { status.textContent = ''; }, 2000);
+            });
+          }
+
+          const link = document.getElementById('copy-link-btn');
+          if (link) enableCopy(link, () => link.dataset.url);
           document.querySelectorAll('.prose pre').forEach(pre => {
             const wrapper = document.createElement('div');
             wrapper.className = 'code-block-wrapper';
@@ -442,22 +470,13 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
             wrapper.appendChild(pre);
 
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'copy-btn';
             btn.setAttribute('aria-label', 'Copy code');
             btn.innerHTML = '<svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
             wrapper.appendChild(btn);
 
-            btn.addEventListener('click', () => {
-              const code = pre.querySelector('code')?.textContent || pre.textContent;
-              navigator.clipboard.writeText(code).then(() => {
-                btn.innerHTML = '<svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-                btn.classList.add('copied');
-                setTimeout(() => {
-                  btn.innerHTML = '<svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-                  btn.classList.remove('copied');
-                }, 2000);
-              });
-            });
+            enableCopy(btn, () => pre.querySelector('code')?.textContent || pre.textContent);
           });
         });
       </script>

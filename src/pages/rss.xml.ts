@@ -12,6 +12,13 @@ export async function GET(context: APIContext) {
   const posts = await getPublishedPosts();
   const site = context.site ?? new URL(SITE.url);
 
+  const absolute = (attribute: 'href' | 'src'): sanitizeHtml.Transformer =>
+    (tagName, attribs) => {
+      const value = attribs[attribute];
+      if (value?.startsWith('/')) attribs[attribute] = new URL(value, site).href;
+      return { tagName, attribs };
+    };
+
   return rss({
     title: 'networkshard — Het Patel',
     description:
@@ -28,12 +35,8 @@ export async function GET(context: APIContext) {
           a: ['href', 'name', 'target', 'rel'],
         },
         transformTags: {
-          img: (tagName, attribs) => {
-            if (attribs.src?.startsWith('/')) {
-              attribs.src = new URL(attribs.src, site).href;
-            }
-            return { tagName, attribs };
-          },
+          img: absolute('src'),
+          a: absolute('href'),
         },
       });
 

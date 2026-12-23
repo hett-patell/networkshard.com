@@ -1,21 +1,20 @@
 .folder-root {
   --folder-ground: rgba(0, 0, 0, 0.42);
   --folder-ground-soft: rgba(0, 0, 0, 0.26);
-  --folder-focus: #ffffff;
   position: relative;
   display: inline-block;
   width: var(--folder-w);
   height: calc(var(--folder-tab-h) + var(--folder-h));
+  margin-bottom: 2.75rem;
   vertical-align: middle;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.folder-root[data-theme='light'] {
+.folder-root[data-folder-theme='light'] {
   --folder-ground: rgba(24, 22, 40, 0.16);
   --folder-ground-soft: rgba(24, 22, 40, 0.1);
-  --folder-focus: #18181b;
 }
 
 .folder-stage {
@@ -23,9 +22,27 @@
   inset: 0;
   perspective: var(--folder-depth);
   perspective-origin: calc(var(--folder-w) / 2) calc(var(--folder-tab-h) + var(--folder-h) / 2);
-  cursor: pointer;
-  outline: none;
   isolation: isolate;
+}
+
+.folder-toggle {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  padding-top: calc(var(--folder-tab-h) + var(--folder-h));
+  cursor: pointer;
+}
+
+.folder-toggle:focus-visible,
+.folder-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.folder-back,
+.folder-front,
+.folder-root:not([data-draggable]) .folder-item[aria-hidden="true"] {
+  pointer-events: none;
 }
 
 .folder-layer {
@@ -87,23 +104,6 @@
   opacity: var(--folder-gutter, 0);
 }
 
-.folder-back-rim {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.folder-focus {
-  fill: none;
-  stroke: none;
-}
-
-.folder-stage:focus-visible .folder-focus {
-  stroke: var(--folder-focus);
-  stroke-width: 2;
-}
-
 .folder-tab-text {
   position: absolute;
   top: 0;
@@ -145,7 +145,6 @@
     0 calc((2px + var(--folder-lift, 0) * 16px) * var(--folder-scale))
       calc((5px + var(--folder-lift, 0) * 26px) * var(--folder-scale))
       rgba(0, 0, 0, calc(0.1 + var(--folder-lift, 0) * 0.14));
-  outline: none;
 }
 
 .folder-root[data-open] .folder-item {
@@ -162,10 +161,6 @@
   cursor: grabbing !important;
 }
 
-.folder-item:focus-visible {
-  outline: 2px solid var(--folder-focus);
-  outline-offset: 3px;
-}
 
 .folder-shade {
   z-index: 39;

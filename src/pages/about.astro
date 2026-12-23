@@ -66,15 +66,27 @@ const skills = [
             <p class="text-sm text-muted-foreground mt-0.5">Junior Cybersecurity Engineer</p>
           </div>
           <div class="text-right shrink-0">
-            <p class="text-xs font-mono text-muted-foreground">Dec 2025 — Present</p>
+            <p class="text-xs font-mono text-muted-foreground">Jun 2026 — Present</p>
             <p class="text-xs font-mono text-muted-foreground mt-0.5">Ahmedabad, Gujarat</p>
           </div>
         </div>
         <ul class="mt-3 space-y-1.5 text-sm text-muted-foreground leading-relaxed list-disc pl-5 marker:text-primary/60">
-          <li>Monitor live logs and firewall rules across production infrastructure.</li>
-          <li>Audit all internal products for vulnerabilities and enforce security quality standards.</li>
-          <li>Collaborated with development teams to remediate vulnerabilities and improve secure coding practices.</li>
-          <li>Participated in internal security assessments and knowledge-sharing sessions.</li>
+          <li>Test web apps, APIs and mobile apps across six product families and retest fixes with developers.</li>
+          <li>Monitor Wazuh and production logs, review firewall rules and configure Wazuh agents on macOS and Windows.</li>
+          <li>Contribute to authentication design, session management and secure coding guidance.</li>
+        </ul>
+      </div>
+
+      <div class="border-t border-border py-5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-base font-bold text-foreground">Inventyv Software Services Pvt. Ltd.</p>
+            <p class="text-sm text-muted-foreground mt-0.5">Cybersecurity Engineer Intern</p>
+          </div>
+          <p class="text-xs font-mono text-muted-foreground">Dec 2025 — May 2026</p>
+        </div>
+        <ul class="mt-3 space-y-1.5 text-sm text-muted-foreground leading-relaxed list-disc pl-5 marker:text-primary/60">
+          <li>Manually assessed internal CRM and tax applications against the OWASP Top 10 and documented findings with CVSS scores.</li>
         </ul>
       </div>
 
@@ -82,25 +94,32 @@ const skills = [
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="text-base font-bold text-foreground">Hacker4Help</p>
-            <p class="text-sm text-muted-foreground mt-0.5">VAPT &amp; Cybersecurity Researcher — Intern</p>
+            <p class="text-sm text-muted-foreground mt-0.5">VAPT Intern</p>
           </div>
           <div class="text-right shrink-0">
-            <p class="text-xs font-mono text-muted-foreground">Apr 2025 — Jun 2025</p>
+            <p class="text-xs font-mono text-muted-foreground">May 2025 — Jul 2025</p>
             <p class="text-xs font-mono text-muted-foreground mt-0.5">Anand, Gujarat</p>
           </div>
         </div>
         <ul class="mt-3 space-y-1.5 text-sm text-muted-foreground leading-relaxed list-disc pl-5 marker:text-primary/60">
-          <li>Performed Vulnerability Assessment and Penetration Testing across 25+ websites and reported findings to stakeholders.</li>
-          <li>Researched emerging security threats and gained hands-on experience with automated VAPT tooling.</li>
-          <li>Assisted with content delivery, training material, and learner support.</li>
+          <li>Tested 25+ web applications and reported findings with CVSS scores and remediation guidance.</li>
         </ul>
       </div>
+    </div>
+  </section>
+
+  <section id="education">
+    <h2>Education</h2>
+    <div class="border-t border-border pt-4 text-sm leading-6">
+      <p><strong>B.Tech in Information Technology</strong> · CGPA 8.03</p>
+      <p class="text-muted-foreground">Birla Vishvakarma Mahavidyalaya · 2022–2026</p>
     </div>
   </section>
 
   <section id="certifications">
     <h2>Skills &amp; credentials</h2>
     <div class="space-y-3 border-t border-border pt-4 text-sm text-muted-foreground">
+      <p><strong class="text-foreground">Google Cybersecurity Certificate</strong> · Google</p>
       <Credentials client:visible profile={SOCIAL.thm} />
       <p class="text-xs leading-6">{skills.join(' · ')}</p>
     </div>
@@ -154,11 +173,14 @@ const skills = [
 </style>
 
 <script>
-  fetch('https://networkshard-views-proxy.awesomehet1.workers.dev')
-    .then(r => r.json())
-    .then(data => {
-      const el = document.getElementById('pageviews');
-      if (el) el.textContent = data.count;
-    })
-    .catch(() => {});
+  import { analyticsOptedOut } from '../lib/analyticsPrivacy';
+  if (!analyticsOptedOut()) {
+    fetch('https://networkshard-views-proxy.awesomehet1.workers.dev', { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(r => r.json())
+      .then(data => {
+        const el = document.getElementById('pageviews');
+        if (el) el.textContent = data.count;
+      })
+      .catch(() => {});
+  }
 </script>

@@ -7,9 +7,7 @@
 <meta name="description" content="48 hours of SSH honeypot data: 38K events, 374 IPs, 12 malware samples, 3 competing botnets, visualised on a globe." />
 <link rel="icon" href="/favicon.ico" />
 <link rel="canonical" href="https://networkshard.com/honeypot/" />
-<link rel="preconnect" href="https://unpkg.com" />
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-<script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
+
 <style>
   :root {
     --bg: #02060d;
@@ -208,21 +206,33 @@
     color: var(--dim); font-family: var(--mono); font-size: 10px; opacity: 0.6;
   }
 
-  @media (max-width: 1100px) {
-    .rail { width: 290px; padding: 12px; }
-    .sparkline { display: none; }
+  #motion {
+    margin-top: 10px; padding: 7px 12px; font: inherit; color: var(--accent-2);
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--glass-2); cursor: pointer;
   }
-  @media (max-width: 760px) {
-    .rail.left { width: 100%; height: auto; bottom: auto; padding: 10px; position: relative; }
-    .rail.right { display: none; }
-    #globe { position: relative; height: 50vh; }
-    html, body { overflow: auto; }
+  body.static * { animation: none !important; }
+  .rail { bottom: 36px; overflow-y: auto; }
+  .rail > .panel { flex-shrink: 0; overflow-wrap: anywhere; overflow-x: auto; }
+  .feed { min-height: 160px; }
+  .stat { min-width: 0; padding: 10px; }
+  @media (max-width: 1000px) {
+    html, body { height: auto; overflow: visible; }
+    body { padding: 12px; }
+    #globe { position: relative; height: min(50vh, 480px); overflow: hidden; }
+    #vignette { display: none; }
+    .rail, .sparkline, footer {
+      position: relative; inset: auto; width: 100%; max-width: 640px;
+      margin: 0 auto 14px; transform: none;
+    }
+    .rail { padding: 0; overflow: visible; mask-image: none; }
+    .rail > .panel { flex: none; }
+    footer { opacity: 1; }
   }
 </style>
 </head>
-<body>
+<body class="static">
 
-<div id="globe"></div>
+<div id="globe" hidden aria-hidden="true"></div>
 <div id="vignette"></div>
 
 <aside class="rail left">
@@ -230,11 +240,12 @@
     <h1><span class="dot"></span>Honeypot telemetry</h1>
     <div class="meta">
       host  <strong>oracle cloud arm vm</strong><br/>
-      bait  <strong>32-core Xeon / 64GB / Ubuntu 22.04</strong><br/>
+      bait  <strong>16-core / 32-thread Xeon / 64GB / Ubuntu 22.04</strong><br/>
       origin <strong id="home-loc"></strong><br/>
       window <strong id="window-hours"></strong>h &middot;
       apr 27&ndash;29, 2026
     </div>
+    <button id="motion" type="button">Show animated globe</button>
   </section>
 
   <section class="panel">
@@ -288,7 +299,7 @@
   </section>
 
   <section class="panel">
-    <h2>Top commands executed</h2>
+    <h2>Top commands recorded</h2>
     <div class="cmd-list" id="top-cmds" style="max-height: 22vh; overflow-y: auto;"></div>
   </section>
 
@@ -345,94 +356,96 @@ const CAMPAIGN_COLORS = { bendi: '#ff5b6e', mdrfckr: '#4cc9f0', redtail: '#fbbf2
     cBar.appendChild(chip);
   });
 
-  // globe
-  const points = Object.entries(data.ip_geo).map(([ip, g]) => ({
-    lat: g.lat, lng: g.lon, n: g.n, ip,
-    label: `<div style="font-family:ui-monospace,monospace;font-size:11px;background:rgba(12,18,28,0.85);border:1px solid rgba(120,160,200,0.28);padding:6px 9px;border-radius:6px;backdrop-filter:blur(10px);">
-              <span style="color:#4cc9f0">${esc(ip)}</span> <span style="color:#ff5b6e;font-weight:600">${Number(g.n)||0}&times;</span><br/>
-              <span style="color:#dde6f2">${esc([g.city, g.country].filter(Boolean).join(', '))}</span><br/>
-              <span style="color:#7a8aa3">${esc((g.org||'').slice(0,42))}</span>
-            </div>`,
-  }));
+  function createGlobe() {
+    const points = Object.entries(data.ip_geo).map(([ip, g]) => ({
+      lat: g.lat, lng: g.lon, n: g.n, ip,
+      label: `<div style="font-family:ui-monospace,monospace;font-size:11px;background:rgba(12,18,28,0.85);border:1px solid rgba(120,160,200,0.28);padding:6px 9px;border-radius:6px;backdrop-filter:blur(10px);">
+                <span style="color:#4cc9f0">${esc(ip)}</span> <span style="color:#ff5b6e;font-weight:600">${Number(g.n)||0}&times;</span><br/>
+                <span style="color:#dde6f2">${esc([g.city, g.country].filter(Boolean).join(', '))}</span><br/>
+                <span style="color:#7a8aa3">${esc((g.org||'').slice(0,42))}</span>
+              </div>`,
+    }));
 
-  const arcs = points.map(p => ({
-    startLat: p.lat, startLng: p.lng,
-    endLat: home.lat, endLng: home.lon,
-    n: p.n,
-  }));
+    const arcs = points.map(p => ({
+      startLat: p.lat, startLng: p.lng,
+      endLat: home.lat, endLng: home.lon,
+      n: p.n,
+    }));
 
-  const maxN = Math.max(1, ...points.map(p => p.n));
+    const maxN = Math.max(1, ...points.map(p => p.n));
 
-  const cityMap = new Map();
-  Object.entries(data.ip_geo).forEach(([ip, g]) => {
-    if (!g.city) return;
-    const key = `${g.city}|${g.country}`;
-    if (!cityMap.has(key)) cityMap.set(key, { city: g.city, country: g.country, lat: g.lat, lng: g.lon, n: 0 });
-    const c = cityMap.get(key);
-    c.n += g.n;
-    c.lat = g.lat; c.lng = g.lon;
-  });
-  const labels = [...cityMap.values()].sort((a, b) => b.n - a.n).slice(0, 20);
-  labels.push({ city: home.city, country: home.country, lat: home.lat, lng: home.lon, n: 0, isHome: true });
-
-  const globe = Globe()
-    (document.getElementById('globe'))
-    .globeImageUrl('/ssh-attacks/img/earth-night.webp')
-    .bumpImageUrl('/ssh-attacks/img/earth-topology.webp')
-    .backgroundImageUrl('/ssh-attacks/img/night-sky.webp')
-    .showGraticules(true)
-    .atmosphereColor('#ff5b6e')
-    .atmosphereAltitude(0.22)
-    .pointsData(points)
-    .pointLat('lat').pointLng('lng')
-    .pointAltitude(d => 0.005 + 0.22 * Math.sqrt(d.n / maxN))
-    .pointRadius(d => 0.2 + 0.6 * Math.sqrt(d.n / maxN))
-    .pointColor(() => '#ff5b6e')
-    .pointLabel('label')
-    .pointResolution(10)
-    .labelsData(labels)
-    .labelLat('lat').labelLng('lng')
-    .labelText(d => d.isHome ? `◉ ${d.city}` : d.city)
-    .labelSize(d => d.isHome ? 0.5 : 0.32 + 0.25 * Math.min(1, d.n / maxN))
-    .labelDotRadius(0)
-    .labelColor(d => d.isHome ? '#6ee7b7' : 'rgba(220,230,242,0.92)')
-    .labelResolution(2)
-    .labelAltitude(0.012)
-    .arcsData(arcs)
-    .arcStartLat('startLat').arcStartLng('startLng')
-    .arcEndLat('endLat').arcEndLng('endLng')
-    .arcColor(() => ['rgba(255,91,110,0.05)', 'rgba(255,91,110,0.85)'])
-    .arcStroke(d => 0.3 + 0.6 * Math.sqrt(d.n / maxN))
-    .arcDashLength(0.35)
-    .arcDashGap(1.4)
-    .arcDashAnimateTime(d => 1800 + Math.random() * 1500)
-    .arcAltitudeAutoScale(0.5);
-
-  globe.htmlElementsData([{ ...home, type: 'home' }])
-    .htmlLat('lat').htmlLng('lon')
-    .htmlAltitude(0.01)
-    .htmlElement(() => {
-      const el = document.createElement('div');
-      el.innerHTML = `
-        <div style="position:relative;width:14px;height:14px;">
-          <div style="position:absolute;inset:0;background:#6ee7b7;border-radius:50%;box-shadow:0 0 12px #6ee7b7;"></div>
-          <div style="position:absolute;inset:-6px;border:1px solid #6ee7b7;border-radius:50%;animation:ring 2s infinite;"></div>
-        </div>
-        <style>@keyframes ring { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }</style>`;
-      return el;
+    const cityMap = new Map();
+    Object.entries(data.ip_geo).forEach(([ip, g]) => {
+      if (!g.city) return;
+      const key = `${g.city}|${g.country}`;
+      if (!cityMap.has(key)) cityMap.set(key, { city: g.city, country: g.country, lat: g.lat, lng: g.lon, n: 0 });
+      const c = cityMap.get(key);
+      c.n += g.n;
+      c.lat = g.lat; c.lng = g.lon;
     });
+    const labels = [...cityMap.values()].sort((a, b) => b.n - a.n).slice(0, 20);
+    labels.push({ city: home.city, country: home.country, lat: home.lat, lng: home.lon, n: 0, isHome: true });
 
-  globe.controls().autoRotate = true;
-  globe.controls().autoRotateSpeed = 0.35;
-  globe.controls().enableZoom = true;
-  globe.controls().minDistance = 180;
-  globe.controls().maxDistance = 600;
-  globe.pointOfView({ lat: home.lat, lng: home.lon, altitude: 2.4 }, 0);
+    const globe = Globe()(container)
+      .globeImageUrl('/ssh-attacks/img/earth-night.webp')
+      .bumpImageUrl('/ssh-attacks/img/earth-topology.webp')
+      .backgroundImageUrl('/ssh-attacks/img/night-sky.webp')
+      .showGraticules(true)
+      .atmosphereColor('#ff5b6e')
+      .atmosphereAltitude(0.22)
+      .pointsData(points)
+      .pointLat('lat').pointLng('lng')
+      .pointAltitude(d => 0.005 + 0.22 * Math.sqrt(d.n / maxN))
+      .pointRadius(d => 0.2 + 0.6 * Math.sqrt(d.n / maxN))
+      .pointColor(() => '#ff5b6e')
+      .pointLabel('label')
+      .pointResolution(10)
+      .labelsData(labels)
+      .labelLat('lat').labelLng('lng')
+      .labelText(d => d.isHome ? `◉ ${d.city}` : d.city)
+      .labelSize(d => d.isHome ? 0.5 : 0.32 + 0.25 * Math.min(1, d.n / maxN))
+      .labelDotRadius(0)
+      .labelColor(d => d.isHome ? '#6ee7b7' : 'rgba(220,230,242,0.92)')
+      .labelResolution(2)
+      .labelAltitude(0.012)
+      .arcsData(arcs)
+      .arcStartLat('startLat').arcStartLng('startLng')
+      .arcEndLat('endLat').arcEndLng('endLng')
+      .arcColor(() => ['rgba(255,91,110,0.05)', 'rgba(255,91,110,0.85)'])
+      .arcStroke(d => 0.3 + 0.6 * Math.sqrt(d.n / maxN))
+      .arcDashLength(0.35)
+      .arcDashGap(1.4)
+      .arcDashAnimateTime(d => 1800 + Math.random() * 1500)
+      .arcAltitudeAutoScale(0.5);
 
-  window.addEventListener('resize', () => {
-    globe.width(window.innerWidth).height(window.innerHeight);
-  });
-  globe.width(window.innerWidth).height(window.innerHeight);
+    globe.htmlElementsData([{ ...home, type: 'home' }])
+      .htmlLat('lat').htmlLng('lon')
+      .htmlAltitude(0.01)
+      .htmlElement(() => {
+        const el = document.createElement('div');
+        el.innerHTML = `
+          <div style="position:relative;width:14px;height:14px;">
+            <div style="position:absolute;inset:0;background:#6ee7b7;border-radius:50%;box-shadow:0 0 12px #6ee7b7;"></div>
+            <div style="position:absolute;inset:-6px;border:1px solid #6ee7b7;border-radius:50%;animation:ring 2s infinite;"></div>
+          </div>
+          <style>@keyframes ring { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(2.4); opacity: 0; } }</style>`;
+        return el;
+      });
+
+    globe.controls().autoRotate = true;
+    globe.controls().autoRotateSpeed = 0.35;
+    globe.controls().enableZoom = true;
+    globe.controls().minDistance = 180;
+    globe.controls().maxDistance = 600;
+    globe.pointOfView({ lat: home.lat, lng: home.lon, altitude: 2.4 }, 0);
+
+    function resize() {
+      globe.width(container.clientWidth).height(container.clientHeight);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    return globe;
+  }
 
   // countries
   const tC = document.querySelector('#top-countries tbody');
@@ -565,6 +578,48 @@ const CAMPAIGN_COLORS = { bendi: '#ff5b6e', mdrfckr: '#4cc9f0', redtail: '#fbbf2
     clearTimeout(_sparkTimer);
     _sparkTimer = setTimeout(drawSpark, 80);
   });
+  const container = document.getElementById('globe');
+  const button = document.getElementById('motion');
+  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  let globe;
+  let script;
+
+  function unavailable() {
+    container.hidden = true;
+    document.body.classList.add('static');
+    preference.removeEventListener('change', followPreference);
+    button.replaceWith('Globe unavailable · static telemetry');
+  }
+
+  function setMotion(enabled) {
+    document.body.classList.toggle('static', !enabled);
+    button.textContent = enabled ? 'Pause animation' : globe ? 'Resume animation' : 'Show animated globe';
+    if (globe) {
+      if (enabled) globe.resumeAnimation();
+      else globe.pauseAnimation();
+    } else if (enabled && !script) {
+      script = document.createElement('script');
+      script.src = 'https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js';
+      script.onerror = unavailable;
+      script.onload = () => {
+        if (typeof window.Globe !== 'function') unavailable();
+        else if (!document.body.classList.contains('static')) setMotion(true);
+      };
+      document.head.appendChild(script);
+    } else if (enabled && window.Globe) {
+      try {
+        container.hidden = false;
+        globe = createGlobe();
+      } catch {
+        unavailable();
+      }
+    }
+  }
+
+  function followPreference() { setMotion(!preference.matches); }
+  preference.addEventListener('change', followPreference);
+  button.addEventListener('click', () => setMotion(document.body.classList.contains('static')));
+  followPreference();
 })();
 </script>
 </body>

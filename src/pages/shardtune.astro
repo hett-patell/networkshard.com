@@ -10,8 +10,9 @@ const project = getShardProject("shardtune")!;
     <h2 class="text-2xl font-semibold tracking-tight">Playback now, listening patterns later</h2>
     <div class="mt-4 grid gap-5 text-sm leading-7 text-muted-foreground md:grid-cols-2">
       <p>Skipping a track takes a second. Spotting a late-night listening habit takes a history. ShardTune puts playback controls in the extension popup and gives longer views, like the listening heatmap, a separate dashboard.</p>
-      <p>The extension talks directly to Spotify and calculates listening patterns locally. That removes the need for a separate analytics server, at the cost of an extra setup step: each listener brings a Spotify client ID. Live playback controls still depend on Spotify.</p>
+      <p>I released ShardTune v2 as a vanilla JavaScript extension. Each listener supplies a client ID for the Spotify Personal API. Playback controls need a connection to Spotify, but your browser calculates the listening stats locally.</p>
     </div>
+    <a class="mt-4 inline-block text-sm text-primary underline underline-offset-4" href={`${project.github}/releases/tag/v2.0.0`}>Download ShardTune v2.0.0 ↗</a>
   </section>
   <section>
     <h2 class="text-[10px] font-mono uppercase tracking-widest text-muted-foreground/60 mb-4">
@@ -41,13 +42,13 @@ const project = getShardProject("shardtune")!;
             <div class="mt-1 text-foreground">11pm – 1am</div>
           </div>
           <div class="rounded border border-border p-2">
-            <div class="text-muted-foreground">Vibe Sync</div>
-            <div class="mt-1 text-primary">82% match</div>
+            <div class="text-muted-foreground">Listening time</div>
+            <div class="mt-1 text-primary">1 h 24 min</div>
           </div>
         </div>
         <div class="mt-4 flex items-center gap-2 text-muted-foreground text-xs">
           <span class="inline-block h-2 w-2 rounded-full bg-primary animate-pulse"></span>
-          local-only · BYO Client ID
+          local analytics · BYO Client ID
         </div>
       </div>
     </div>

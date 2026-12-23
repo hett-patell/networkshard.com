@@ -15,12 +15,15 @@ Live at [networkshard.com](https://networkshard.com).
 
 ## Commands
 
+Run `npm run check && npm run build && npm run smoke` locally before submitting a pull request. Pull requests run the same checks without deployment permissions.
+
 | Command           | Action                                      |
 | :---------------- | :------------------------------------------ |
 | `npm install`     | Install dependencies                        |
 | `npm run dev`     | Start local dev server at `localhost:4321`  |
 | `npm run check`   | Check Astro and TypeScript diagnostics      |
 | `npm run build`   | Build the production site to `./dist/`      |
+| `npm run smoke`   | Check built links, RSS and search offline (Python 3) |
 | `npm run preview` | Preview the production build locally        |
 
 ## Project layout

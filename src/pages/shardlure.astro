@@ -16,14 +16,19 @@ const events = [
   { kind: "File upload", count: 85 },
 ];
 const stages = [
-  ["Collect", "Cowrie records SSH sessions. System journal entries add a second view of connection activity."],
+  ["Collect", "Cowrie records SSH sessions across multiple ports. ShardLure captures payloads and verifies the archives before reporting on the evidence."],
   ["Group", "ShardLure compares SSH client fingerprints (HASSH) and username patterns across IPs. Shared software can explain a match, so a cluster is a lead, not proof of identity."],
-  ["Report", "The Go service queries SQLite for the selected time window. The dashboard maps activity, and STIX 2.1 exports let analysts share indicators."],
+  ["Report", "Seven-day yield reports show what intelligence the honeypot collected. Analysts can share indicators as STIX 2.1 exports."],
 ];
 ---
 
 <ShardProjectLayout project={project}>
   <Fragment slot="story">
+    <p class="mt-6 text-sm leading-7">
+      <a class="text-primary underline" href={`${project.github}/releases/tag/v4.0.0`}>ShardLure v4.0.0 ↗</a>
+      compares observed transfers with archive receipts and reports gaps in sensor coverage.
+      <a class="text-primary underline" href="/blog/ssh-honeypot-evidence/">How I interpret the yield report →</a>
+    </p>
     <section class="border-b border-border py-8 md:py-10">
       <p class="mb-3 text-xs uppercase tracking-[0.16em] text-primary">Case study · SSH telemetry</p>
       <h2 class="text-2xl font-semibold tracking-tight md:text-3xl">Why did the session count stop at 200?</h2>
@@ -56,7 +61,7 @@ const stages = [
     </figure>
 
     <section class="border-b border-border py-8 md:py-10">
-      <h2 class="text-2xl font-semibold tracking-tight">From session to dashboard</h2>
+      <h2 class="text-2xl font-semibold tracking-tight">How ShardLure v4 handles evidence</h2>
       <ol class="mt-6 grid gap-5 md:grid-cols-3">
         {stages.map(([label, detail], index) => (
           <li class="border-t border-border pt-4">

@@ -1793,11 +1793,10 @@ const Folder = ({
     const engine = engineRef.current;
     if (!engine) return;
     if (engine.consumeClick()) {
-      event.stopPropagation();
+      event.preventDefault();
       return;
     }
-    if (!engine.interactive(index)) return;
-    event.stopPropagation();
+    if (!engine.interactive(index)) return toggle();
     engine.select(index);
   };
 
@@ -1836,27 +1835,22 @@ const Folder = ({
       className={`folder-root${className ? ` ${className}` : ''}`}
       data-mode={book ? 'book' : 'flap'}
       data-variant={variant}
-      data-theme={theme === 'light' ? 'light' : 'dark'}
+      data-folder-theme={theme === 'light' ? 'light' : 'dark'}
       data-open={isOpen ? '' : undefined}
       data-gl={glass && gpu ? '' : undefined}
       data-draggable={draggable ? '' : undefined}
       style={vars}
     >
-      <div
-        className="folder-stage"
-        role="button"
-        tabIndex={0}
-        aria-expanded={isOpen}
-        aria-label={label ? `${label} folder` : 'Folder'}
-        onClick={toggle}
-        onKeyDown={event => {
-          if (event.target !== event.currentTarget) return;
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            toggle();
-          }
-        }}
-      >
+      <div className="folder-stage">
+        <button
+          type="button"
+          className="folder-toggle"
+          aria-expanded={isOpen}
+          aria-label={label ? `${label} folder` : 'Folder'}
+          onClick={toggle}
+        >
+          {label && <span className="block py-3 text-xs">{label}</span>}
+        </button>
         <span ref={groundRef} className="folder-layer folder-ground" aria-hidden="true" />
         {book && <span ref={castRef} className="folder-layer folder-cast" aria-hidden="true" />}
 
@@ -1864,9 +1858,6 @@ const Folder = ({
           <div className="folder-back-fill" style={{ clipPath: `path('${shape}')` }}>
             {book && <span className="folder-gutter" />}
           </div>
-          <svg className="folder-back-rim" width={g.w} height={total} viewBox={`0 0 ${g.w} ${total}`}>
-            <path className="folder-focus" d={shape} />
-          </svg>
           {label && (
             <span className="folder-tab-text" style={{ left: g.tabX, width: g.tabW }}>
               {label}
@@ -1876,26 +1867,24 @@ const Folder = ({
 
         {entries.map((item, index) => {
           const interactive = isOpen || outside.includes(index);
+          const Item = item?.href ? 'a' : 'button';
           return (
-            <div
+            <Item
               key={isValidElement(item) && item.key != null ? item.key : index}
               ref={node => {
                 itemRefs.current[index] = node;
               }}
               className="folder-layer folder-item"
               data-folder-item={index}
-              role={interactive ? 'button' : undefined}
+              type={item?.href ? undefined : 'button'}
+              href={interactive ? item?.href : undefined}
+              aria-label={item?.title}
+              aria-hidden={!interactive}
               tabIndex={interactive ? 0 : -1}
               onClick={event => onItemActivate(event, index)}
-              onKeyDown={event => {
-                if (!interactive || (event.key !== 'Enter' && event.key !== ' ')) return;
-                event.preventDefault();
-                event.stopPropagation();
-                engineRef.current?.select(index);
-              }}
             >
               {renderItem(item)}
-            </div>
+            </Item>
           );
         })}
 

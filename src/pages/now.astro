@@ -9,14 +9,14 @@ const recent = (await getPublishedPosts()).slice(0, 3);
 
 <BaseLayout title="Now — Het Patel" description="What I’m working on and learning in Ahmedabad, from application security to getting my honeypot dashboard to tell the truth.">
   <header class="border-b border-border pb-8">
-    <p class="mb-4 text-xs uppercase tracking-widest text-primary">Ahmedabad, India · <time datetime="2026-12-22">22 Dec 2026</time></p>
+    <p class="mb-4 text-xs uppercase tracking-widest text-primary">Ahmedabad, India · <time datetime="2026-12-23">23 Dec 2026</time></p>
     <h1 class="text-4xl font-bold tracking-tight md:text-6xl">Now</h1>
     <p class="mt-5 max-w-xl text-base leading-7 text-muted-foreground">I’m a junior cybersecurity engineer at Inventyv. My day job involves product security reviews, production logs and working with developers on fixes.</p>
   </header>
   <section class="prose">
     <h2>Building · ShardLure</h2>
-    <p>I built <a href="/shardlure">ShardLure</a> because a list of IP addresses wasn’t telling me much about the bots visiting my SSH server. Then I had to ask a much less glamorous question: can I trust a number on my own dashboard?</p>
-    <p>In <a href="/blog/shardlure-the-dashboard-was-lying">v1.9</a> I went back to the raw events. Seven countries turned out to be 54. These days I’m interested in how to catch that kind of mistake before a chart makes it look convincing.</p>
+    <p>With <a href="https://github.com/hett-patell/ShardLure/releases/tag/v4.0.0">ShardLure v4.0.0</a> out, I’m looking at what happens between an upload in the log and a file I can review.</p>
+    <p>My next question: <a href="/blog/ssh-honeypot-evidence/">how many reviewable archives do I get per 1,000 connection starts?</a> I want to compare weeks when the same ports were actually being observed.</p>
     <h2>Researching · Shared infrastructure</h2>
     <p>How much do two businesses share when they buy the same white-label app? My <a href="/blog/one-app-ninety-one-tenants">latest gym app write-up</a> started with one download and ended up covering 91 gyms.</p>
     <h2>Learning · Better evidence</h2>

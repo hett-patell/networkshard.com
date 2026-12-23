@@ -2,6 +2,7 @@
 title: "Running Your Own SSH Honeypot with ShardLure v4.0.0"
 description: "How I use ShardLure’s Python installer, verify admin SSH in a second terminal and keep the dashboard private."
 date: 2026-06-05
+updated: 2026-12-23
 category: "guides"
 tags: ["ssh", "honeypot", "cowrie", "shardlure", "self-hosting", "vps", "tutorial", "threat-intel", "tailscale"]
 readTime: "11 min read"

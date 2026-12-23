@@ -24,7 +24,7 @@ const latest = (await getPublishedPosts()).slice(0, 3);
         </nav>
       </header>
       <figure>
-        <div class="lanyard"><img src="/pass.webp" alt="Het Patel’s illustrated NetworkShard ID badge" width="1024" height="1440" /></div>
+        <div class="lanyard"><img src="/pass.webp" alt="Het Patel’s illustrated NetworkShard ID badge" width="1024" height="1440" draggable="false" /></div>
         <figcaption><span>Drag the badge or </span><button type="button">flip it</button></figcaption>
       </figure>
     </div>
@@ -87,7 +87,6 @@ const latest = (await getPublishedPosts()).slice(0, 3);
 
   const holder = document.querySelector<HTMLElement>('.lanyard')!;
   const flip = document.querySelector<HTMLButtonElement>('figcaption button')!;
-  let dispose: (() => void) | undefined;
   const moving = () => document.documentElement.hasAttribute('data-moving');
   const trigger = document.querySelector<HTMLAnchorElement>('#card-trigger')!;
   const dialog = document.querySelector<HTMLDialogElement>('#quick-card')!;
@@ -110,17 +109,72 @@ const latest = (await getPublishedPosts()).slice(0, 3);
     const r = dialog.getBoundingClientRect();
     if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
   };
-  async function syncBadge() {
-    if (!moving()) {
-      dispose?.();
-      dispose = undefined;
-      return;
+  let badge: ReturnType<typeof import('../lib/lanyard.js').mountLanyard>;
+  let loading = false;
+  let pendingFlip = false;
+  let down: PointerEvent | undefined;
+  let move: PointerEvent | undefined;
+
+  async function loadBadge() {
+    if (!moving() || badge || loading || holder.classList.contains('unavailable')) return;
+    loading = true;
+    try {
+      const { mountLanyard } = await import('../lib/lanyard.js');
+      if (moving()) badge = mountLanyard(holder, () => {
+        badge?.dispose();
+        badge = undefined;
+        holder.classList.add('unavailable');
+      });
+    } catch (error) {
+      console.warn('Could not load interactive badge', error);
+    } finally {
+      loading = false;
     }
-    const { mountLanyard } = await import('../lib/lanyard.js');
-    if (moving() && !dispose) dispose = mountLanyard(holder, flip);
+    if (!badge && moving()) holder.classList.add('unavailable');
+    if (pendingFlip) badge?.flip();
+    if (down) {
+      badge?.onPointerDown(down);
+      if (move) badge?.onPointerMove(move);
+    }
+    pendingFlip = false;
+    down = move = undefined;
   }
-  document.addEventListener('motionchange', syncBadge);
-  syncBadge();
+
+  flip.addEventListener('focus', loadBadge);
+  flip.addEventListener('click', () => {
+    if (badge) badge.flip();
+    else {
+      pendingFlip = !pendingFlip;
+      loadBadge();
+    }
+  });
+  // Keep the first gesture on the holder while the canvas loads underneath it.
+  holder.addEventListener('pointerdown', event => {
+    if (badge || !moving() || holder.classList.contains('unavailable') || !event.isPrimary ||
+        event.button !== 0 || event.target !== holder.firstElementChild) return;
+    holder.setPointerCapture(event.pointerId);
+    down = event;
+    loadBadge();
+  });
+  holder.addEventListener('pointermove', event => {
+    if (down?.pointerId === event.pointerId) move = event;
+    else if (!badge && event.pointerType === 'mouse' && event.target !== holder) loadBadge();
+  });
+  function finishGesture(event: PointerEvent) {
+    if (!down || down.pointerId !== event.pointerId) return;
+    if (event.type === 'pointerup' && event.timeStamp - down.timeStamp < 450 &&
+        Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) <= 6) pendingFlip = !pendingFlip;
+    down = move = undefined;
+  }
+  holder.addEventListener('pointerup', finishGesture);
+  holder.addEventListener('lostpointercapture', finishGesture);
+  holder.addEventListener('pointercancel', finishGesture);
+  document.addEventListener('motionchange', () => {
+    if (moving()) return;
+    badge?.dispose();
+    badge = down = move = undefined;
+    pendingFlip = false;
+  });
 </script>
 <style>
   :global(body:has(.portfolio) :is(#main-content,.site-header__inner,.site-footer__inner)) { max-width:68rem; padding-inline:clamp(1.25rem,5vw,4rem); }
@@ -141,7 +195,8 @@ const latest = (await getPublishedPosts()).slice(0, 3);
   figure { margin:0; position:relative; }
   .lanyard { position:relative; height:clamp(27rem,45vw,34rem); }
   .lanyard img { position:absolute; height:65%; width:auto; top:22%; left:50%; transform:translateX(-50%) rotate(5deg); border-radius:5%; box-shadow:0 16px 35px #0002; }
-  .lanyard.ready img, .lanyard:not(.ready) + figcaption { visibility:hidden; }
+  .lanyard.ready img, .lanyard.unavailable + figcaption, :global(html:not([data-moving])) .lanyard + figcaption { visibility:hidden; }
+  :global(html[data-moving]) .lanyard:not(.unavailable) img { cursor:grab; touch-action:none; }
   .lanyard :global(canvas) { position:absolute; inset:0; width:100%; height:100%; opacity:0; filter:drop-shadow(5px 12px 10px #0002); }
   .lanyard.ready :global(canvas) { opacity:1; }
   figcaption { text-align:center; font-size:.75rem; }

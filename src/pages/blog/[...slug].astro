@@ -60,7 +60,7 @@ const postUrl = `${Astro.site}blog/${slug}/`;
 const encodedUrl = encodeURIComponent(postUrl);
 const encodedTitle = encodeURIComponent(post.data.title);
 
-const jsonLd = articleSchema({
+const article = articleSchema({
   headline: post.data.title,
   description: post.data.description,
   image: ogImage,
@@ -69,6 +69,7 @@ const jsonLd = articleSchema({
   url: postUrl,
   tags: post.data.tags,
 });
+const jsonLd = post.data.updated ? { ...article, dateModified: post.data.updated.toISOString() } : article;
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description} image={ogImage} ogType="article" jsonLd={jsonLd}>
@@ -81,6 +82,7 @@ const jsonLd = articleSchema({
         <div class="post-meta">
           <a href="/blog/">&larr; Blog</a>
           <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time>
+          {post.data.updated && <time datetime={post.data.updated.toISOString()}>Updated {post.data.updated.toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })}</time>}
           <span>{readTime}</span>
           <a href={categoryUrl(category)}>{categoryLabel}</a>
         </div>
@@ -124,7 +126,7 @@ const jsonLd = articleSchema({
 
     <PostAuthor post={post} />
 
-    <div class="mt-6 pt-4 border-t border-border/40 flex items-center gap-3">
+    <div class="mt-6 pt-4 border-t border-border/40 flex flex-wrap items-center gap-3">
       <span class="text-xs font-mono text-muted-foreground">Share</span>
       <a
         href={`https://x.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`}
@@ -146,12 +148,12 @@ const jsonLd = articleSchema({
       </a>
       <button
         id="copy-link-btn"
-        class="inline-flex size-7 items-center justify-center border-b border-border text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+        type="button"
+        class="square-control"
         aria-label="Copy link"
         data-url={postUrl}
       >
-        <svg class="size-3.5 icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        <svg class="size-3.5 icon-check hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <svg class="size-3.5 " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       </button>
     </div>
 
@@ -245,20 +247,4 @@ const jsonLd = articleSchema({
     });
   </script>
 
-  <script>
-    const btn = document.getElementById('copy-link-btn');
-    btn?.addEventListener('click', () => {
-      const url = btn.getAttribute('data-url') || window.location.href;
-      navigator.clipboard.writeText(url).then(() => {
-        btn.querySelector('.icon-link')?.classList.add('hidden');
-        btn.querySelector('.icon-check')?.classList.remove('hidden');
-        btn.classList.add('text-primary');
-        setTimeout(() => {
-          btn.querySelector('.icon-link')?.classList.remove('hidden');
-          btn.querySelector('.icon-check')?.classList.add('hidden');
-          btn.classList.remove('text-primary');
-        }, 2000);
-      });
-    });
-  </script>
 </BaseLayout>

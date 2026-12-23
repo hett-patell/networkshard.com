@@ -54,13 +54,13 @@ function formatDate(date: string) {
 
   <ResearchFolders client:load groups={[
     { label:'Recognition', color:'#178678', items:recognition.map(r => ({title:r.title, description:r.source, href:r.href})) },
-    { label:'Advisories', color:'#ce633e', items:advisories.map(a => ({title:a.id, description:a.vendor, href:`#${a.id}`})) },
+    { label:'Advisories', color:'#ce633e', items:advisories.map(a => ({title:a.id, description:a.vendor, href:a.href})) },
     { label:'Case studies', color:'#657bb9', items:studies.map(p => ({title:p.data.title, href:`/blog/${getPostSlug(p)}`})) }
   ]} />
   <section id="recognition" aria-labelledby="timeline">
     <h2 id="timeline">Recognition &amp; disclosure timeline</h2>
     <p class="mb-5 mt-2 text-sm text-muted-foreground">
-      Dates mark public acknowledgments and advisory publications, not private report dates.
+      Dates mark public acknowledgments and CVE record publications, not private report dates.
     </p>
     <ol>
       {timeline.map((event) => (
@@ -86,14 +86,14 @@ function formatDate(date: string) {
   <section id="advisories" aria-labelledby="advisories-heading">
     <h2 id="advisories-heading">Published CVE advisories</h2>
     <p class="mb-5 mt-2 text-sm text-muted-foreground">
-      The maintainers credit me as a reporter under <a href={SOCIAL.github}>@hett-patell</a>. Each entry lists the roles and score from the vendor advisory.
+      The maintainers credit me as a reporter under <a href={SOCIAL.github}>@hett-patell</a>. Dates come from the public CVE records; roles and scores come from the linked vendor advisories.
     </p>
     {advisories.map((advisory) => {
       const reading = posts.find((post) => getPostSlug(post) === advisory.related.slug);
       return (
         <article id={advisory.id} class="grid gap-3 border-t border-border py-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-5">
           <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs sm:block">
-            <p class="font-semibold text-primary">{advisory.id}</p>
+            <a class="font-semibold text-primary underline underline-offset-4" href={advisory.href}>{advisory.id}</a>
             <p class="text-muted-foreground sm:mt-1">CVSS {advisory.score}</p>
           </div>
           <div>

@@ -184,7 +184,7 @@
 .prose ul, .prose ol { @apply mb-4 pl-6; }
 .prose li { @apply mb-1; overflow-wrap: anywhere; }
 .prose strong { @apply text-foreground font-semibold; }
-.prose a { color: var(--primary-text); @apply hover:underline; }
+.prose a { color: var(--primary-text); text-decoration: underline; text-underline-offset: .18em; }
 .prose blockquote {
   @apply border-l-2 border-primary pl-4 my-4 italic text-muted-foreground;
 }
@@ -241,12 +241,10 @@
   background: var(--background);
   color: var(--muted-foreground);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
-.code-block-wrapper:hover .copy-btn {
-  opacity: 1;
+.code-block-wrapper pre {
+  padding-right: 3.5rem;
 }
 
 .copy-btn:hover {
@@ -254,9 +252,17 @@
   background: var(--muted);
 }
 
-.copy-btn.copied {
-  color: var(--primary);
-  opacity: 1;
+.copy-status {
+  font-size: .75rem;
+  color: var(--foreground);
+}
+
+.code-block-wrapper .copy-status:not(:empty) {
+  position: absolute;
+  top: .5rem;
+  right: 3.5rem;
+  padding: .4rem;
+  background: var(--background);
 }
 
 /* Editorial shell */
@@ -352,6 +358,11 @@
   box-shadow: none;
 }
 
+#search-results a:focus-visible,
+#search-input:focus-visible {
+  outline-offset: -3px;
+}
+
 #search-results a + a {
   border-top: 1px solid var(--border);
 }
@@ -444,10 +455,14 @@
     font-size: 16px;
   }
 
+  .copy-btn,
   .square-control {
     width: 2.75rem;
     height: 2.75rem;
   }
+
+  .code-block-wrapper pre { padding-right: 4rem; }
+  .code-block-wrapper .copy-status:not(:empty) { right: 4rem; }
 }
 
 /* No-hover (touch): hover feedback never fires, so give the icon

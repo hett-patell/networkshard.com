@@ -609,12 +609,10 @@ const configureSimulation = (sim, layout, length) => {
   body.hang.set(0, layout.hangY, 0);
 };
 
-const stepSimulation = (sim, dt, physics, time) => {
+const stepSimulation = (sim, dt, physics) => {
   const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
   const h = dt / steps;
   const { nodes, previous, velocities, body } = sim;
-  const windX = physics.breeze * (Math.sin(time * 0.53) * 0.7 + Math.sin(time * 1.31 + 1.7) * 0.3) * 3;
-  const windZ = physics.breeze * Math.sin(time * 0.37 + 0.6) * 2;
   const grab = sim.grab;
   const pin = scratch.pin;
   const nodeDrag = Math.exp(-physics.nodeDrag * h);
@@ -625,8 +623,6 @@ const stepSimulation = (sim, dt, physics, time) => {
     for (let i = 1; i < JOINTS; i++) {
       const v = velocities[i];
       v.y -= physics.gravity * h;
-      v.x += windX * h;
-      v.z += windZ * h;
       previous[i].copy(nodes[i]);
       nodes[i].addScaledVector(v, h);
     }
@@ -657,8 +653,6 @@ const stepSimulation = (sim, dt, physics, time) => {
       body.angular.addScaledVector(up, (physics.twist * (sim.turn - sim.twist) - physics.twistDamping * spin) * h);
     }
     body.velocity.y -= physics.gravity * h;
-    body.velocity.x += windX * 0.35 * h;
-    body.velocity.z += windZ * 0.35 * h;
     body.position.addScaledVector(body.velocity, h);
     rotateBody(body.quaternion, scratch.f.copy(body.angular).multiplyScalar(h));
 
@@ -700,13 +694,13 @@ const stepSimulation = (sim, dt, physics, time) => {
   sim.calm = energy < 2e-4 ? sim.calm + dt : 0;
 };
 
-export function mountLanyard(container, flipButton) {
+export function mountLanyard(container, onImageError) {
     const settings = {
       frontImage: '/pass.webp', backImage: '/pass-back.webp', strapImage: '/strap.webp',
       imageFit: 'cover', cardColor: '#f6f1e3', orientation: 'portrait',
       finish: 'glossy', cornerRadius: .26, size: .65, anchor: 'center',
       strapLength: .33, strapColor: '#0e6155', strapWidth: .84, metal: 'silver',
-      gravity: 1, damping: .58, elasticity: .42, breeze: .38, interactive: true, intro: false
+      gravity: 1, damping: .58, elasticity: .42, interactive: true, intro: false
     };
     let renderer;
     try {
@@ -821,7 +815,6 @@ export function mountLanyard(container, flipButton) {
     let tileRatio = 2;
     let raf = 0;
     let last = performance.now();
-    let time = 0;
     let visible = true;
     let alive = true;
     let placed = false;
@@ -922,7 +915,7 @@ export function mountLanyard(container, flipButton) {
           loadImage(imageCache, s.strapImage)
         ]).then(([front, back, strap]) => {
           if (!alive || token !== imageToken) return;
-          if (!front || !back) return;
+          if (!front || !back) return onImageError();
           container.classList.add('ready');
           images.front = front;
           images.back = back;
@@ -1051,7 +1044,7 @@ export function mountLanyard(container, flipButton) {
       renderer.render(scene, camera);
     };
 
-    const physics = () => {
+    const physics = (() => {
       const s = settings;
       const gravity = 40 * clamp(s.gravity, 0, 3);
       const weight = Math.max(gravity, 20);
@@ -1073,26 +1066,23 @@ export function mountLanyard(container, flipButton) {
         twist: 30,
         twistDamping: 3,
         grip: 40,
-        gripDamping: 6,
-        breeze: reducedMotion ? 0 : clamp(s.breeze, 0, 1)
+        gripDamping: 6
       };
-    };
+    })();
 
     const tick = now => {
       raf = 0;
       if (!alive) return;
       const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
       last = now;
-      time += dt;
-      const current = physics();
-      stepSimulation(sim, dt, current, time);
+      stepSimulation(sim, dt, physics);
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
         sim.grab = null;
         placeHanging(sim, layout, false);
       }
       render();
-      const resting = sim.calm > 1.2 && !sim.grab && current.breeze === 0;
+      const resting = sim.calm > 0.25 && !sim.grab;
       if (visible && !resting) raf = requestAnimationFrame(tick);
     };
 
@@ -1138,7 +1128,7 @@ export function mountLanyard(container, flipButton) {
     };
 
     const onPointerDown = event => {
-      if (!settings.interactive || event.button > 0) return;
+      if (!settings.interactive || !event.isPrimary || event.button > 0) return;
       toPointer(event);
       const hit = pickCard();
       if (!hit) return;
@@ -1149,15 +1139,15 @@ export function mountLanyard(container, flipButton) {
         from: hit.point.clone(),
         target: hit.point.clone()
       };
-      press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
-      canvas.setPointerCapture?.(event.pointerId);
+      press = { x: event.clientX, y: event.clientY, time: event.timeStamp, point: hit.point.clone() };
+      container.setPointerCapture(event.pointerId);
       setCursor('grabbing');
       event.preventDefault();
       start();
     };
 
     const onPointerMove = event => {
-      if (!settings.interactive) return;
+      if (!settings.interactive || !event.isPrimary) return;
       toPointer(event);
       if (sim.grab) {
         if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
@@ -1171,11 +1161,10 @@ export function mountLanyard(container, flipButton) {
     };
 
     const onPointerUp = event => {
-      if (!sim.grab) return;
+      if (!sim.grab || !event.isPrimary) return;
       sim.grab = null;
-      if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
+      if (press && event.type === 'pointerup' && event.timeStamp - press.time < 450) flip(press.point);
       press = null;
-      canvas.releasePointerCapture?.(event.pointerId);
       setCursor(hovering && event.pointerType !== 'touch' ? 'grab' : '');
       start();
     };
@@ -1186,11 +1175,11 @@ export function mountLanyard(container, flipButton) {
       if (pickCard()) event.preventDefault();
     };
 
-    canvas.addEventListener('pointerdown', onPointerDown);
-    canvas.addEventListener('pointermove', onPointerMove);
-    canvas.addEventListener('pointerup', onPointerUp);
-    canvas.addEventListener('pointercancel', onPointerUp);
-    canvas.addEventListener('lostpointercapture', onPointerUp);
+    container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('pointermove', onPointerMove);
+    container.addEventListener('pointerup', onPointerUp);
+    container.addEventListener('pointercancel', onPointerUp);
+    container.addEventListener('lostpointercapture', onPointerUp);
     canvas.addEventListener('touchstart', onTouchStart, { passive: false });
 
     const resize = () => {
@@ -1218,22 +1207,20 @@ export function mountLanyard(container, flipButton) {
       flip(sim.body.position);
       start();
     };
-    flipButton.addEventListener('click', flipCard);
     resize();
 
-    return () => {
+    const dispose = () => {
       alive = false;
       cancelAnimationFrame(raf);
       container.classList.remove('ready');
-      flipButton.removeEventListener('click', flipCard);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      canvas.removeEventListener('pointerdown', onPointerDown);
-      canvas.removeEventListener('pointermove', onPointerMove);
-      canvas.removeEventListener('pointerup', onPointerUp);
-      canvas.removeEventListener('pointercancel', onPointerUp);
-      canvas.removeEventListener('lostpointercapture', onPointerUp);
+      container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('pointermove', onPointerMove);
+      container.removeEventListener('pointerup', onPointerUp);
+      container.removeEventListener('pointercancel', onPointerUp);
+      container.removeEventListener('lostpointercapture', onPointerUp);
       canvas.removeEventListener('touchstart', onTouchStart);
       [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
       [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
@@ -1242,4 +1229,5 @@ export function mountLanyard(container, flipButton) {
       renderer.dispose();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     };
+    return { flip: flipCard, onPointerDown, onPointerMove, dispose };
 }
