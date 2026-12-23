@@ -280,10 +280,18 @@
 .site-mark {
   margin-right: auto;
   color: var(--foreground);
-  font-size: .94rem;
-  font-weight: 550;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
   letter-spacing: -.045em;
 }
+
+.site-mark span {
+  display: block;
+  color: var(--primary);
+}
+
+[data-theme="dark"] .site-mark span { color: #9bc6bb; }
 
 .site-nav {
   display: none;
@@ -417,7 +425,7 @@
 
 @media (min-width: 768px) {
   .site-header__inner { height: 5rem; }
-  .site-mark { font-size: 1.08rem; }
+  .site-mark { font-size: 1.2rem; }
   .site-nav { display: flex; gap: 1.15rem; }
   .site-nav a { font-size: 1rem; letter-spacing: -.035em; }
   .mobile-menu-button, .mobile-menu { display: none !important; }
