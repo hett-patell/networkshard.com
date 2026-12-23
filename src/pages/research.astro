@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
+import ResearchFolders from '../components/ResearchFolders.jsx';
 import { getPostSlug, getPublishedPosts } from '../lib/posts';
 import { advisories, recognition } from '../lib/research';
 import { SOCIAL } from '../lib/site';
@@ -51,6 +52,11 @@ function formatDate(date: string) {
     </nav>
   </header>
 
+  <ResearchFolders client:load groups={[
+    { label:'Recognition', color:'#178678', items:recognition.map(r => ({title:r.title, description:r.source, href:r.href})) },
+    { label:'Advisories', color:'#ce633e', items:advisories.map(a => ({title:a.id, description:a.vendor, href:`#${a.id}`})) },
+    { label:'Case studies', color:'#657bb9', items:studies.map(p => ({title:p.data.title, href:`/blog/${getPostSlug(p)}`})) }
+  ]} />
   <section id="recognition" aria-labelledby="timeline">
     <h2 id="timeline">Recognition &amp; disclosure timeline</h2>
     <p class="mb-5 mt-2 text-sm text-muted-foreground">
@@ -115,6 +121,13 @@ function formatDate(date: string) {
 </BaseLayout>
 
 <style>
+  :global(.folder-shelf) { display:flex; justify-content:space-around; align-items:end; gap:.5rem; padding:4.5rem 0 1rem; }
+  @media(max-width:540px) {
+    :global(.folder-shelf) { zoom:.75; }
+  }
+  @media(max-width:335px) {
+    :global(.folder-shelf) { zoom:.68; }
+  }
   section, article { scroll-margin-top: 5rem; }
   section + section { margin-top: 1.5rem; }
   h2 { font-size: 1.15rem; font-weight: 700; line-height: 1.35; letter-spacing: -.03em; }

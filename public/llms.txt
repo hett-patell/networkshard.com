@@ -10,6 +10,7 @@
 - [Blog](https://networkshard.com/blog): Deep-dive writeups on SSH honeypots, web vulns, red team tradecraft, and security research.
 - [Projects](https://networkshard.com/projects): Open-source security tools — ShardC2 (C2 framework), ShardLure (SSH honeypot engine), ShardFlow (L2 LAN workbench), and more.
 - [About](https://networkshard.com/about): Bio, experience, certifications and CV.
+- [Contact card](https://networkshard.com/card): Save Het Patel’s vCard, share the card, or scan its QR code.
 - [RSS Feed](https://networkshard.com/rss.xml): Subscribe for new posts.
 - [ShardC2](https://networkshard.com/shardc2): Policy-aware C2 framework for authorized red team ops.
 - [ShardLure](https://networkshard.com/shardlure): SSH honeypot with HASSH-based attacker clustering.

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="860" viewBox="0 0 720 860">
+  <rect width="720" height="860" fill="#faf4df"/>
+  <g fill="#182822" font-family="monospace" font-size="29">
+    <text x="52" y="84" font-weight="bold">networkshard</text>
+    <text x="668" y="84" text-anchor="end">HTTP / 1.1</text>
+    <path stroke="#182822" stroke-width="3" d="M52 120H668 M52 686H668"/>
+    <text x="36" y="494" font-size="345" font-weight="bold" letter-spacing="-18">404</text>
+    <text x="360" y="613" font-size="46" text-anchor="middle" fill="#ba4425" letter-spacing="8">NOT FOUND</text>
+    <text x="52" y="766">GET</text>
+    <text x="668" y="766" text-anchor="end">0 pages returned</text>
+  </g>
+</svg>

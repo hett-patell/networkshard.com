@@ -14,6 +14,7 @@ const chapterTitles: Record<string, string> = {
   'shardlure-five-days': 'Building ShardLure and running it for five days',
   'shardlure-the-dashboard-was-lying': 'My dashboard was lying to me',
   'deploy-your-own-ssh-honeypot': 'Running your own ShardLure honeypot',
+  'ssh-honeypot-evidence': 'What My SSH Honeypot Can Actually Prove',
 };
 
 // Published posts arrive newest first. Keep the reading order tied to their dates.

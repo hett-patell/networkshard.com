@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ScreenshotLenses from '../../components/ScreenshotLenses.astro';
 import { render } from 'astro:content';
 import { getPostSlug, getPublishedPosts } from '../../lib/posts';
 import { editorialPicks, getSshSeries } from '../../lib/blogEditorial';
@@ -72,6 +73,7 @@ const jsonLd = articleSchema({
 
 <BaseLayout title={post.data.title} description={post.data.description} image={ogImage} ogType="article" jsonLd={jsonLd}>
   <ReadingProgress />
+  {(cover || post.body?.includes('/images/')) && <ScreenshotLenses />}
   <article>
     <div id="post-body">
       <header class="post-heading">

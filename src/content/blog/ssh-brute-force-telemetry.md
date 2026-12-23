@@ -1,6 +1,6 @@
 ---
-title: "SSH Under Siege: 30 Days of Brute-Force Telemetry on an Exposed VM 🌐"
-description: "1,595 brute-force attempts. 64 IPs. 20+ countries. A month of SSH login fails against my Oracle Cloud VM, with a globe to make it look impressive."
+title: "30 Days of Failed and Rejected SSH Logins on My VM"
+description: "I counted 1,595 failed or rejected SSH login events from 64 source IPs and put them on a globe. I still have questions about Jacob."
 date: 2026-04-25
 category: "threat-intel"
 tags: ["ssh", "brute-force", "fail2ban", "oracle-cloud", "telemetry"]
@@ -11,7 +11,7 @@ coverAlt: "SSH attack telemetry dashboard — globe with attacker locations, top
 
 I have an ARM VM on Oracle Cloud. Among other things, it runs Jellyfin. Today I got curious about who else had been trying to log into my media server.
 
-I pulled a month of SSH logs with `sudo journalctl -u ssh -S "30 days ago"` and counted the failed logins. **1,595 attempts from 64 IPs** across roughly 20 countries.
+I pulled a month of SSH logs with `sudo journalctl -u ssh -S "30 days ago"` and counted **1,595 failed or rejected SSH login events from 64 source IPs**. That includes `[preauth]` disconnects. A connection can close before anyone submits a password, so I can't turn that into a count of password guesses, let alone people.
 
 I expected `root`. I wasn't expecting fourteen attempts to log in as `jacob`.
 
@@ -19,11 +19,11 @@ I expected `root`. I wasn't expecting fourteen attempts to log in as `jacob`.
 
 ## Who's knocking?
 
-Top source IPs over 30 days, sorted by sheer determination:
+Top source IPs over 30 days, sorted by event count. IP geolocation put them in roughly 20 countries. Treat the city names as estimates for the network endpoints, not the whereabouts of whoever connected.
 
 ```
    582  190.123.65.197    Betim, Brazil           Gerencia Telecom
-   186  193.32.162.151    Amsterdam, NL           Techoff SRV (bulletproof)
+   186  193.32.162.151    Amsterdam, NL           Techoff SRV
    118  217.160.162.192   Berlin, DE              IONOS Cloud
     98  2.57.121.112      Rushden, UK             Unmanaged LTD
     96  2.57.121.25       Rushden, UK             Unmanaged LTD
@@ -71,7 +71,7 @@ The rest is just the regular DevOps list: `ansible`, `jenkins`, `nexus`, `moodle
 
 * * *
 
-## How nothing got in
+## What my SSH server allowed
 
 Five lines of `/etc/ssh/sshd_config`:
 
@@ -83,11 +83,9 @@ ChallengeResponseAuthentication no
 KbdInteractiveAuthentication no
 ```
 
-That is the entire defense.
+Those are five lines in a file. What matters is what `sshd` actually applies. Check syntax with `sudo sshd -t` and the effective configuration with `sudo sshd -T`, using `-C` with your connection details if you have `Match` rules. After reloading, keep the original session open until a second key-based login works.
 
-With password auth disabled, every one of those 1,595 attempts terminates at "Connection closed by invalid user [...] [preauth]". The bot never even gets to the password prompt. fail2ban catches the loud ones and IP-bans them for ten minutes; over the month it has banned 132 distinct addresses. They come back. fail2ban bans them again. The cycle continues. It is the digital equivalent of slowly closing a door on a Jehovah's Witness who refuses to leave.
-
-Brute-force traffic is not a threat to a properly configured box. It is just background radiation. Like cosmic rays, except angrier and from Brazil.
+Fail2ban gave me another number: **132 distinct addresses banned over the month**. That's from the ban records, not the SSH journal filter that produced the 64 source IPs. I didn't reconcile the two lists, so I can't say how much they overlap or why the totals differ.
 
 * * *
 
@@ -112,10 +110,8 @@ Is this objectively overkill for what amounts to a really fancy `tail -f`? Yes. 
 
 ## What you should do if you have a VM
 
-Three boring rules. They will spare you 99% of the noise.
-
-1. **Disable password auth.** Set `PasswordAuthentication no`, restart sshd, sleep better. Pubkey-only auth is so much stronger than even a great password that there is no contest.
-2. **Don't trust default usernames.** `admin`, `oracle`, `postgres`, `solana`, `jenkins`, `jacob` (sorry Jacob) — bots are checking for all of them. Either don't create them, or give them `/usr/sbin/nologin` as a shell.
-3. **Read your logs once in a while.** Not because you'll find an actual breach. Because watching 1,500 people fail to break in is genuinely entertaining over morning coffee, and a good reminder that "exposed to the internet" means *exposed to the actual internet*, not the friendly one that lives in your browser tabs.
+1. **Test key access first.** Before disabling password authentication, check that your key works and you have a recovery console.
+2. **Review service accounts.** Disable interactive logins where they're unnecessary. An unusual username isn't a security control.
+3. **Read the successful logins too.** A thousand rejections make for an entertaining globe. One successful login I can't explain would get my attention a lot faster.
 
 The internet is a loud neighbourhood. Lock the door, install a peephole, and enjoy the show.

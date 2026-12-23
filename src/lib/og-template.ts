@@ -32,6 +32,7 @@ async function renderSvg({ title, meta, tags, fonts }: OgOptions & { fonts: { da
   return satori(
     {
       type: 'div',
+      key: null,
       props: {
         style: {
           width: '100%',

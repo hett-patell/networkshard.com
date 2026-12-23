@@ -1,0 +1,13 @@
+---
+import Lenses from './ScreenshotLenses.jsx';
+---
+<Lenses client:idle />
+<style is:global>
+  .screenshot { display:block; position:relative; width:fit-content; max-width:100%; margin-inline:auto; }
+  .prose .screenshot { margin-block:1rem; }
+  .screenshot > span { position:absolute; inset:0; }
+  .screenshot .focus-lens { height:100%; }
+  .prose .screenshot img { margin:0; }
+  .screenshot:has(.focus-lens) > img { visibility:hidden; }
+  html:not([data-moving]) .focus-lens__glass { transition:none; }
+</style>

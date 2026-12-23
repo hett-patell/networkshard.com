@@ -92,7 +92,7 @@
     paint();
   }
   if (enabled && !document.hidden && !location.hash) {
-    document.querySelectorAll<HTMLElement>('#main-content h1, .latest h3').forEach(decode);
+    document.querySelectorAll<HTMLElement>('#main-content h1:not(.intro h1)').forEach(decode);
   }
 </script>
 

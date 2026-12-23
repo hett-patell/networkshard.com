@@ -1,5 +1,6 @@
 ---
 import ShardProjectLayout from "../layouts/ShardProjectLayout.astro";
+import ScreenshotLenses from "../components/ScreenshotLenses.astro";
 import { getShardProject } from "../lib/shard-projects";
 
 const project = getShardProject("shardlure")!;
@@ -28,10 +29,9 @@ const stages = [
       <h2 class="text-2xl font-semibold tracking-tight md:text-3xl">Why did the session count stop at 200?</h2>
       <p class="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">I built ShardLure to spot recurring behaviour across changing IP addresses. After 18 days, the dashboard still showed exactly 200 sessions, even when I changed the date range. A direct count in SQLite returned 77,693. The interface had mistaken the size of one page for the entire dataset.</p>
       <figure class="mt-6">
-        <a href="/images/shardlure-dashboard.webp">
-          <img src="/images/shardlure-dashboard.webp" width="1600" height="758" alt="ShardLure dashboard with a globe of SSH connections, activity feed and summary panels" class="w-full border border-border" />
-        </a>
-        <figcaption class="mt-2 text-xs leading-5 text-muted-foreground">Earlier dashboard from the <a class="text-primary hover:underline" href="/blog/shardlure-five-days">five-day field report</a>, before the count corrections.</figcaption>
+        <ScreenshotLenses />
+        <img src="/images/shardlure-dashboard.webp" width="1600" height="758" alt="ShardLure dashboard with a globe of SSH connections, activity feed and summary panels" class="w-full border border-border" />
+        <figcaption class="mt-2 text-xs leading-5 text-muted-foreground">Earlier dashboard from the <a class="text-primary hover:underline" href="/blog/shardlure-five-days">five-day field report</a>, before the count corrections. <a href="/images/shardlure-dashboard.webp">Full image ↗</a></figcaption>
       </figure>
     </section>
 

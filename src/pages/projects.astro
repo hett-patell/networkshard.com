@@ -1,6 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ProjectIcon from "../components/ProjectIcon.astro";
+import DashboardMenu from "../components/DashboardMenu.jsx";
+import ScreenshotLenses from "../components/ScreenshotLenses.astro";
 import { getShardProject } from "../lib/shard-projects";
 
 type ProjectItem = {
@@ -24,7 +26,7 @@ const fromShard = (slug: string): ProjectItem => {
 const otherProjects: ProjectItem[] = [
   {
     name: "SSH Attack Telemetry",
-    description: "Live globe visualising 30 days of SSH brute-force attempts against my exposed Oracle Cloud VM — 1,595 attempts, 64 unique IPs, 20+ countries, all bounced off pubkey-only auth.",
+    description: "A globe showing 1,595 failed or rejected SSH login events from 64 source IPs on my Oracle Cloud VM over 30 days. Locations are approximate.",
     tech: ["Astro", "Three.js", "globe.gl", "Python", "journalctl"],
     href: "/ssh-attacks/",
   },
@@ -74,6 +76,8 @@ const groups = [
     </div>
   </header>
 
+  <DashboardMenu client:load />
+  <ScreenshotLenses />
   <article class="grid items-center gap-6 border-b border-border py-8 md:grid-cols-2 md:py-10">
     <div>
       <p class="text-xs uppercase tracking-[0.16em] text-primary">Featured case study</p>

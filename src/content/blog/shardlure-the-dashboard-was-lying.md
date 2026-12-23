@@ -125,7 +125,7 @@ Which is exactly what the fix process became: for every widget, fetch what the A
 The fixes themselves were mostly "stop sampling, and when you must cap, *say so*":
 
 - Geography and country counts now come from one authoritative SQL aggregation over **all** events, joined to the geo cache — so Brazil is #1 on both the globe and the intel page, and the count is 54.
-- MITRE / TTP / IOC / graph / deobfuscation now stream the **full window** instead of the last 5,000 events. A 30-day view is 30 days.
+- In v1.9 I switched the MITRE, TTP, IOC, graph and deobfuscation views from the last 5,000 events to streaming the selected window.
 - Capped widgets now disclose the cap honestly: **"newest 200 of 77,693 sessions,"** **"240 of 4,603 nodes (top 80/kind),"** **"2,257 unique."** The number is still bounded — you can't render 4,603 nodes usefully — but it no longer *pretends* to be the whole thing.
 
 There's a deeper lesson here that has nothing to do with honeypots: **the number on the dashboard and the number in the database are two different programs, and they drift.** The only defense is to occasionally make them argue.
@@ -149,9 +149,11 @@ A code review of a thing that ingests 100% attacker-controlled input finds other
 - **The SSRF guard had gaps.** ShardLure can fetch attacker-referenced payload URLs into quarantine, with a guard against pointing it at internal addresses. The guard relied on Go's `net.IP.IsPrivate()`, which doesn't cover `0.0.0.0` (connects to localhost on Linux), CGNAT (`100.64.0.0/10`, very reachable on cloud hosts), or a few other reserved ranges. Plugged.
 - **CSV injection in the IOC export.** A captured username like `=cmd|' /c calc'!A1` written straight into a CSV becomes a live formula when someone opens the export in Excel. Attacker usernames and commands are exactly the fields most likely to be weaponised this way. Now neutralised with the boring apostrophe-prefix trick.
 - **Seven enrichment providers instead of three.** Pop any attacker IP into the intel console and it now fans out to AbuseIPDB, VirusTotal, GreyNoise, Shodan, AlienVault OTX, IPQualityScore, and IPinfo in parallel. Two of them need no API key.
-- **The dashboard was leaking.** Setting an auth token revealed that the frontend never actually sent the token on its API calls — the page loaded and then every data fetch 401'd. The token is now forwarded on every request and across navigation, with a loud warning if you run with no token at all.
+- **The dashboard loaded, then every data fetch returned 401.** The frontend wasn't sending the configured token. Back then I fixed it by forwarding the token with requests.
 
-And the part I'm most quietly pleased with: **the live ingest now uses about 40 MB of RAM.** An earlier version rebuilt the entire actor set from scratch on every 5-second tick, which on this dataset peaked at 2.7 GB. Now a tick only re-aggregates the actors it actually touched. The whole honeypot — Cowrie plus ShardLure — comfortably fits in well under 512 MB, which means it'll happily run on the cheapest VPS you can rent.
+> **v4 update:** The browser now signs in and uses an HttpOnly session cookie. Some analytics still cap their input and disclose that cap. Selecting 30 days sets the time range; check the panel's limit before assuming it analyzed every event in that range.
+
+The part I'm most quietly pleased with: **live ingest used about 40 MB of RAM on my VM.** Rebuilding every actor on every five-second tick had peaked at 2.7 GB on this dataset. After I switched to updating just the actors touched by each tick, Cowrie and ShardLure together ran under 512 MB on that deployment. I'd measure again with your traffic before sizing a server around those numbers.
 
 * * *
 

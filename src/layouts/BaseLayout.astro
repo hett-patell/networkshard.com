@@ -5,7 +5,7 @@ import SiteMotion from '../components/SiteMotion.astro';
 import { breadcrumbSchema } from '../lib/jsonld';
 import { SOCIAL } from '../lib/site';
 
-const sections = ['blog', 'projects', 'about'];
+const sections = ['blog', 'projects', 'research', 'about'];
 
 type JsonLd = Record<string, unknown>;
 
@@ -190,6 +190,7 @@ const jsonLdBlocks: JsonLd[] = [...providedLd, ...(crumbLd ? [crumbLd] : [])];
         <a href="/now">now</a>
         <a href="/categories/">categories</a>
         <a href="/blog/tags">tags</a>
+        <a href="/card/">contact card</a>
         <a href={SOCIAL.rss}>rss</a>
         <a href={SOCIAL.email}>email</a>
         {currentPath !== '/' && <button type="button" data-motion hidden>pause motion</button>}

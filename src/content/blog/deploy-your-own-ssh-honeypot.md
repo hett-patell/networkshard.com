@@ -1,6 +1,6 @@
 ---
-title: "Deploy Your Own SSH Honeypot in 10 Minutes with ShardLure"
-description: "A step-by-step guide to standing up a Cowrie SSH honeypot with the ShardLure intel dashboard on a fresh VPS — from copying your SSH key to a spinning globe of attacker traffic. One command, no lockout stories."
+title: "Running Your Own SSH Honeypot with ShardLure v4.0.0"
+description: "How I use ShardLure’s Python installer, verify admin SSH in a second terminal and keep the dashboard private."
 date: 2026-06-05
 category: "guides"
 tags: ["ssh", "honeypot", "cowrie", "shardlure", "self-hosting", "vps", "tutorial", "threat-intel", "tailscale"]
@@ -15,15 +15,17 @@ Fair question. I've written three posts about the thing and still haven't explai
 
 The part I'd read twice is where you check that *you* can still log in.
 
-> **One rule before anything else:** this moves your real SSH off port 22. Keep your current SSH session open and verify the new port works *before* you close it. The installer forces you to do this — but I'm telling you anyway, because "I locked myself out at 2am" is a genre of story I'd like to retire.
+> **This guide uses the [v4.0.0 Python wrapper](https://github.com/hett-patell/ShardLure/releases/tag/v4.0.0).** By default it moves admin SSH to 2222 and gives Cowrie port 22. The standalone `install.sh` defaults to the reverse: admin SSH on 22, Cowrie on 2222. Don't mix the two sets of instructions.
+
+Test your provider's recovery console first. Keep your current SSH session open until you've logged in on the new port from a second terminal. A valid config won't help if your cloud firewall blocks that port.
 
 * * *
 
 ## What you'll need
 
-- **A fresh VPS** running Ubuntu/Debian (also works on dnf/yum and pacman hosts). Port 22 should be free — Cowrie is going to live there.
-- **An SSH key.** Don't have one? The installer will literally help you make and paste one. No prep required.
-- **~512 MB RAM.** The whole stack — Cowrie plus ShardLure — runs comfortably on a small box; the live intel process sits around 40 MB. Add a little swap and a $4/month droplet is plenty. (My reference box is an **Oracle Cloud ARM free-tier** VM, which costs nothing.)
+- **A fresh VPS** with Python 3.11 or newer. Check `python3 --version` on the VPS before running the wrapper.
+- **An SSH key** and a working admin login. Keep the private key on your laptop.
+- **Room for your workload.** My earlier Oracle Cloud ARM deployment used about 40 MB for live ingest and under 512 MB for the stack. Those measurements aren't v4 sizing guarantees.
 - **Tailscale (recommended)** so you can reach the dashboard privately. Not mandatory, but the dashboard is *not* meant for the public internet.
 
 Supported architectures: `linux-amd64`, `linux-arm64`, `linux-armv7`. There are prebuilt binaries on the GitHub release, but the installer builds from source by default (it installs Go for you).
@@ -53,7 +55,7 @@ Keep that terminal open. You'll need to paste your **public** key during install
 On the server:
 
 ```
-git clone https://github.com/hett-patell/ShardLure.git
+git clone --branch v4.0.0 --depth 1 https://github.com/hett-patell/ShardLure.git
 cd ShardLure
 ```
 
@@ -91,7 +93,7 @@ It will hold your hand the whole way. Here's exactly what happens, in order, so 
 cat ~/.ssh/id_ed25519.pub
 ```
 
-Paste that line in. It validates it's a real key (`ssh-ed25519`, `ssh-rsa`, ecdsa, …), installs it into the right account with correct `0700`/`0600` permissions, and only *then* touches SSH. No key and nothing pasted? It aborts **without modifying sshd at all** — so you can't lock yourself out by accident.
+Paste the public key. Check that it's for the account you plan to use. A key in `authorized_keys` doesn't prove you can log in with it.
 
 **6. It moves your real SSH** to the admin port via a clean drop-in at `/etc/ssh/sshd_config.d/99-shardlure-admin.conf` (key-only, password auth off, root password login off). Your original config is backed up to `/etc/ssh/sshd_config.shardlure-bak`, and if the new config fails `sshd -t`, it rolls back automatically.
 
@@ -105,7 +107,7 @@ Real SSH now listens on port 2222 (key-only).
 
 **Open a new terminal and actually run that.** Once it works, come back and type `yes`. If it *doesn't* work, type `abort` — your original sshd config is still recoverable from the backup. Do not skip this.
 
-**8. It builds the honeypot.** Creates a `cowrie` system user, clones and builds Cowrie, applies a stealth persona (fake `prod-app-server-01` hostname, fake `.env`/AWS/deploy-key bait files), and — crucially — **regenerates Cowrie's SSH host keys** so you don't share a fingerprint with every other lazy honeypot on Shodan.
+**8. It builds the honeypot.** The installer sets up Cowrie under its own system user and generates fresh SSH host keys. That removes one recognizable default, not every way to identify a honeypot.
 
 **9. It finishes up.** Builds the `shardlure` binary to `/usr/local/bin/shardlure`, writes `/var/lib/shardlure/shardlure.yaml`, opens firewall ports (only if `ufw` is already active), and installs two systemd services: `cowrie.service` and `shardlure-live.service`.
 
@@ -142,17 +144,18 @@ You'll get the globe, a live attack timeline, top credentials, attack geography,
 
 ### Lock the dashboard down with a token
 
-By default the dashboard is unauthenticated — anyone who can reach the port sees everything (including credential exports). Set a token. Generate one and add it to the `shardlure-live` service:
+Open mode doesn't allow credential exports or operator writes, but it still exposes dashboard data to anyone who can reach it. I keep it private and enable sign-in. Generate a token:
 
 ```
 # pick a long random string, e.g.:
 head -c 32 /dev/urandom | base64 | tr -d '/+=' | head -c 40
 ```
 
-Add it to `/etc/systemd/system/shardlure-live.service` under `[Service]`:
+Use `sudo systemctl edit shardlure-live.service` to create a drop-in instead of editing the managed unit. Add the following, replacing the example path with a root-owned, mode `0600` file containing `SHARDLURE_DASH_TOKEN=` followed by your generated value:
 
-```
-Environment=SHARDLURE_DASH_TOKEN=your-long-random-token
+```ini
+[Service]
+EnvironmentFile=/etc/shardlure-dashboard.env
 ```
 
 Then reload and restart:
@@ -162,7 +165,7 @@ sudo systemctl daemon-reload
 sudo systemctl restart shardlure-live
 ```
 
-Now reach the dashboard with `http://<host>:8080/?token=your-long-random-token` (the token is remembered for the tab) or send it as an `Authorization: Bearer …` header.
+Open the dashboard through the tunnel and enter the token on the sign-in page. The browser uses an HttpOnly session cookie after that. Keep the token out of URLs and browser history.
 
 * * *
 
@@ -180,30 +183,17 @@ Pop any attacker IP into the intel console and ShardLure can look it up across *
 | IPQualityScore | `SHARDLURE_IPQS_KEY` | Yes (free tier) |
 | IPinfo | `SHARDLURE_IPINFO_KEY` | Yes (free tier) |
 
-Add whichever keys you have as more `Environment=` lines in the `shardlure-live` unit, then `daemon-reload` + `restart`. Missing providers just show "not configured" — nothing breaks. Even with zero keys, Shodan and GreyNoise give you useful signal out of the box.
+Add any provider keys as separate `NAME=value` lines in the same protected environment file and restart `shardlure-live`.
 
 * * *
 
-## Step 7 (optional) — Share captured malware to MalwareBazaar
+## Step 7 (optional) — Review captures before sharing
 
-Honeypots catch real malware. You can contribute it to [abuse.ch MalwareBazaar](https://bazaar.abuse.ch/) — and ShardLure auto-classifies samples (ELF arch, static vs dynamic, family fingerprints like Mirai/RedTail/XMRig) before uploading.
+A capture means I have a file. A family hint gives me somewhere to start looking. Neither is a malware verdict.
 
-Grab an Auth-Key from [auth.abuse.ch](https://auth.abuse.ch/), then add it to `shardlure.yaml`:
+Sharing with [MalwareBazaar](https://bazaar.abuse.ch/) is gated. Check the analyst verdict, your authority to disclose the file and the provider's eligibility rules. Configuring an API key doesn't make every capture eligible or enable operator writes in open mode. If you're unsure, keep the sample private.
 
-```yaml
-intel:
-  bazaar:
-    api_key: "your-auth-key"
-    tags: ["shardlure", "honeypot"]
-```
-
-Always dry-run first to see what *would* ship:
-
-```
-shardlure share bazaar --dry-run --limit 10
-```
-
-When it looks right, drop `--dry-run`. Re-running is safe — every sha256 you've submitted is recorded and skipped next time. (`--limit` defaults to 10, `--since` to the last 10 days to match abuse.ch's freshness policy, and `--status` lists past uploads.) You can also share any payload with one click from the dashboard's payload inspector if you set `SHARDLURE_BAZAAR_KEY` in the service environment.
+A duplicate response isn't a new contribution. I explain how I count the two separately in [Part 6](/blog/ssh-honeypot-evidence).
 
 * * *
 
@@ -235,7 +225,7 @@ Your config lives at `/var/lib/shardlure/shardlure.yaml` and the SQLite database
 
 ## When you're done — clean teardown
 
-One command reverses the whole thing, in lockout-safe order (it restores SSH *first*):
+Keep console access and your existing session open during removal, too:
 
 ```
 # Remove services + binary, restore SSH, but KEEP your captured data:
@@ -255,7 +245,7 @@ It restores your original sshd config from the backup, stops and removes both sy
 
 - **The dashboard is not bait.** Exposing port 8080 to the public internet is self-doxxing. Tailscale or a tunnel, always.
 - **Keep bait credentials fake.** Don't get clever and put "almost real" keys in the decoy files. A human auditing them for 30 seconds will clock the fake Stripe keys — that's fine, bots are the customer.
-- **This makes your server marginally safer and mostly more interesting.** It moves your real SSH to a private port (good) and runs a convincing fake one (fun). The real payoff is intel: you learn exactly what botnets do to a box that looks like yours.
+- **A different port isn't a private port.** Restrict admin access at the network boundary and test it from your intended management network.
 
 Once you've checked that you can get back in, you're done. If you end up spending longer watching the globe than you spent installing it, well, that makes two of us.
 

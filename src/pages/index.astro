@@ -1,90 +1,194 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import TopicGraph from '../components/TopicGraph.astro';
-import { getPostSlug, getPublishedPosts } from '../lib/posts';
 import { personSchema, websiteSchema } from '../lib/jsonld';
-import { computeReadTime } from '../lib/readTime';
+import { SOCIAL, SITE } from '../lib/site';
+import ContactEmail from '../components/ContactEmail.jsx';
+import HomeSticker from '../components/HomeSticker.jsx';
+import { Download, Mail, ArrowUpRight, X } from 'lucide-react';
+import { getPublishedPosts, getPostSlug } from '../lib/posts';
 
-const posts = await getPublishedPosts();
-const latest = posts[0];
-const month = (date: Date) => date.toISOString().slice(0, 7).replace('-', ' · ');
-const projects = [
-  ['shardlure', 'SSH honeypot and threat intelligence'],
-  ['shardflow', 'Linux network workbench'],
-  ['shardpass', 'local-first authenticator'],
-];
+const latest = (await getPublishedPosts()).slice(0, 3);
 ---
-
 <BaseLayout title="Het Patel — Cybersecurity Engineer" image={`${Astro.site}og/home.png`} jsonLd={[personSchema(), websiteSchema()]}>
-  <div class="home">
-    <header>
-      <h1>het patel</h1>
-      <img class="portrait light" src="/photo.webp" alt="Portrait of Het Patel" width="832" height="832" />
-      <img class="portrait dark" src="/photo-dark.webp" alt="Portrait of Het Patel" width="832" height="832" />
-      <p>cybersecurity engineer in ahmedabad. i build security tools and write about what breaks. sometimes it’s my own dashboard.</p>
-    </header>
-
-    {latest && <section class="latest" aria-labelledby="latest">
-      <h2 id="latest">latest</h2>
-      <a href={`/blog/${getPostSlug(latest)}`}>
-        <h3>{latest.data.title}</h3>
-        <div class="meta"><time datetime={latest.data.date.toISOString()}>{month(latest.data.date)}</time> · {computeReadTime(latest.body ?? '', latest.data.readTime)}</div>
-        <p>{latest.data.description} <span>keep reading →</span></p>
-      </a>
-    </section>}
-
-    <TopicGraph posts={posts} />
-
-    <section aria-labelledby="projects">
-      <h2 id="projects">projects</h2>
-      <ul>
-        {projects.map(([slug, summary]) => <li><a class="row" href={`/${slug}`}><strong>{slug}</strong><span>{summary}</span></a></li>)}
-      </ul>
-      <a class="more" href="/projects">all projects →</a>
-    </section>
-
-    {posts.length > 0 && <section aria-labelledby="writing">
-      <h2 id="writing">writing</h2>
-      <ol>
-        {posts.map(post => <li>
-          <a class="row" href={`/blog/${getPostSlug(post)}`}>
-            <time datetime={post.data.date.toISOString()}>{month(post.data.date)}</time>
+  <div class="portfolio">
+    <div class="hero">
+      <header class="intro">
+        <p class="location">Ahmedabad, India · <time>IST</time></p>
+        <h1>Het Patel<span>.</span></h1>
+        <p class="bio">I’m a cybersecurity engineer. I test web and Android apps, build <a href="/projects">security tools</a> and write about what I find.</p>
+        <nav aria-label="Profile">
+          <a href="/research">Research <ArrowUpRight size={16} /></a>
+          <a href="/about">About me</a>
+          <a href="/card/" id="card-trigger">Contact card <ArrowUpRight size={16} /></a>
+          <a download href="/Het Patel.pdf">Résumé <Download size={16} /></a>
+        </nav>
+      </header>
+      <figure>
+        <div class="lanyard"><img src="/pass.webp" alt="Het Patel’s illustrated NetworkShard ID badge" width="1024" height="1440" /></div>
+        <figcaption><span>Drag the badge or </span><button type="button">flip it</button></figcaption>
+      </figure>
+    </div>
+    <section aria-labelledby="writing">
+      <div class="line"><h2 id="writing">Latest writing</h2><a href="/blog">All posts →</a></div>
+      {latest.map(post => (
+        <article>
+          <a class="entry" href={`/blog/${getPostSlug(post)}`}>
+            <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString('en-GB',{month:'short',day:'2-digit',timeZone:'UTC'})}</time>
             <span>{post.data.title}</span>
           </a>
-        </li>)}
-      </ol>
-    </section>}
+          <details name="preview">
+            <summary aria-label={`Preview ${post.data.title}`}></summary>
+            <p><img src={`/og/${getPostSlug(post)}.png`} width="1200" height="630" alt="" loading="lazy" />{post.data.description}</p>
+          </details>
+        </article>
+      ))}
+    </section>
+    <HomeSticker client:visible />
+    <dialog id="quick-card" aria-label="Het Patel contact card">
+      <form method="dialog"><button aria-label="Close contact card"><X size={18} /></button></form>
+      <img src="/me.webp" width="62" height="78" alt="" />
+      <strong>{SITE.author}</strong>
+      <a href={SOCIAL.email}>{SITE.email}</a>
+      <img src="/contact-qr.png" width="148" height="148" alt="Scan to open the contact card" />
+      <a download="Het Patel.vcf" href="/het-patel.vcf">Save to Contacts ↓</a>
+      <a href="/card/">Full card &amp; Wallet options →</a>
+    </dialog>
+    <div class="contact">
+      <a href={SOCIAL.github}>GitHub <ArrowUpRight size={16} /></a>
+      <a href={SOCIAL.email}>Email <Mail size={16} /></a>
+      <ContactEmail client:only="react" email={SITE.email} />
+      <button type="button" data-motion hidden>pause motion</button>
+    </div>
   </div>
 </BaseLayout>
+<script>
+  const clock = document.querySelector<HTMLTimeElement>('.location time')!;
+  const local = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+  function updateTime() {
+    const now = new Date();
+    const value = local.format(now);
+    if (!clock.children.length) {
+      clock.replaceChildren(...Array.from(value, digit => {
+        const span = document.createElement('span');
+        span.textContent = digit;
+        return span;
+      }), ' IST');
+    } else {
+      Array.from(clock.children).forEach((span, i) => {
+        if (span.textContent === value[i]) return;
+        span.textContent = value[i];
+        if (moving()) span.animate([{transform:'translateY(100%)'}, {transform:'translateY(0)'}], {duration:350, easing:'ease-out'});
+      });
+    }
+    clock.dateTime = now.toISOString();
+    setTimeout(updateTime,60000 - now.getTime() % 60000);
+  }
+  updateTime();
 
+  const holder = document.querySelector<HTMLElement>('.lanyard')!;
+  const flip = document.querySelector<HTMLButtonElement>('figcaption button')!;
+  let dispose: (() => void) | undefined;
+  const moving = () => document.documentElement.hasAttribute('data-moving');
+  const trigger = document.querySelector<HTMLAnchorElement>('#card-trigger')!;
+  const dialog = document.querySelector<HTMLDialogElement>('#quick-card')!;
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.onclick = event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const from = trigger.getBoundingClientRect();
+    dialog.showModal();
+    if (!moving()) return;
+    const to = dialog.getBoundingClientRect();
+    const dx = from.x + from.width/2 - to.x - to.width/2;
+    const dy = from.y + from.height/2 - to.y - to.height/2;
+    dialog.animate([
+      {transform:`translate(${dx}px,${dy}px) scale(${from.width/to.width},${from.height/to.height})`, opacity:0},
+      {transform:'none', opacity:1}
+    ], {duration:320, easing:'cubic-bezier(.2,.8,.2,1)'});
+  };
+  dialog.onclick = event => {
+    const r = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
+  };
+  async function syncBadge() {
+    if (!moving()) {
+      dispose?.();
+      dispose = undefined;
+      return;
+    }
+    const { mountLanyard } = await import('../lib/lanyard.js');
+    if (moving() && !dispose) dispose = mountLanyard(holder, flip);
+  }
+  document.addEventListener('motionchange', syncBadge);
+  syncBadge();
+</script>
 <style>
-  .home { padding-top:1.5rem; font-size:clamp(.9rem, 2vw, 1.04rem); letter-spacing:-.035em; line-height:1.65; }
-  header { display:grid; grid-template-columns:1fr 26%; column-gap:4%; align-content:center; margin-bottom:2.8rem; }
-  h1 { align-self:end; }
-  .portrait { grid-area:1 / 2 / 3; align-self:center; width:100%; height:auto; }
-  .dark, :global([data-theme="dark"]) .light { display:none; }
-  :global([data-theme="dark"]) .dark { display:block; }
-  h1, h3 { font-size:clamp(1.25rem, 3.4vw, 1.6rem); font-weight:650; line-height:1.32; letter-spacing:-.055em; text-wrap:balance; }
-  header p { max-width:60ch; margin-top:.55rem; }
-  p, time, .meta, h2, ul span { color:var(--muted-foreground); }
-  p { hyphens:none; }
-  h2, .meta, time, .more { font-size:.9em; }
-  h2 { margin-bottom:1rem; }
-  section:not(.latest) { padding-top:2rem; margin-top:2rem; border-top:1px solid var(--border); }
-  .latest a { display:block; }
-  .meta { margin:.65rem 0; }
-  .latest span { white-space:nowrap; color:var(--foreground); }
-  .row { display:grid; grid-template-columns: 10ch minmax(0,1fr); align-items:baseline; gap:1.2rem; padding:.38rem 0; }
-  strong { font-weight:550; }
-  .more { display:inline-block; margin-top:1rem; }
-  .latest a:hover span, ol a:hover span, ul a:hover strong, .more:hover { text-decoration:underline; text-underline-offset:.23em; }
-  @media(max-width:540px) {
-    .home { padding-top:1rem; }
-    header { grid-template-columns:1fr 6rem; }
-    h1 { align-self:center; }
-    .portrait { grid-row:1; }
-    header p { grid-column:1 / -1; }
-    .row { grid-template-columns:8.7ch minmax(0,1fr); gap:.7rem; padding:.55rem 0; }
-    time { font-size:.79em; }
+  :global(body:has(.portfolio) :is(#main-content,.site-header__inner,.site-footer__inner)) { max-width:68rem; padding-inline:clamp(1.25rem,5vw,4rem); }
+  :global(body:has(.portfolio) #main-content) { padding-block:0 2rem; }
+  .portfolio { --spot:#bf441d; }
+  :global([data-theme=dark]) .portfolio { --spot:#ff845c; }
+  .hero { display:grid; grid-template-columns:54% 46%; align-items:center; margin-bottom:3rem; }
+  .intro { padding-top:3.5rem; }
+  .location, .line, .contact, figcaption, .entry time { color:var(--muted-foreground); font-size:.82rem; }
+  .location::before { content:''; display:inline-block; background:var(--spot); width:.56rem; height:.56rem; margin-right:.65rem; border-radius:100%; }
+  h1 { font:700 clamp(3rem,6.75vw,5.25rem)/1 Arial,sans-serif; letter-spacing:-.07em; margin:1.35rem 0 1.5rem -.055em; }
+  h1 span { color:var(--spot); }
+  .bio { font-size:clamp(.96rem,1.5vw,1.12rem); max-width:40ch; line-height:1.75; letter-spacing:-.035em; }
+  .bio a { text-decoration:underline; text-underline-offset:.25em; }
+  nav, .contact, .line { display:flex; align-items:center; gap:1.6rem; flex-wrap:wrap; }
+  nav { margin-top:2rem; font-weight:600; font-size:.96rem; }
+  nav a:first-child, a:hover, button:hover, .entry:hover span { color:var(--spot); }
+  figure { margin:0; position:relative; }
+  .lanyard { position:relative; height:clamp(27rem,45vw,34rem); }
+  .lanyard img { position:absolute; height:65%; width:auto; top:22%; left:50%; transform:translateX(-50%) rotate(5deg); border-radius:5%; box-shadow:0 16px 35px #0002; }
+  .lanyard.ready img, .lanyard:not(.ready) + figcaption { visibility:hidden; }
+  .lanyard :global(canvas) { position:absolute; inset:0; width:100%; height:100%; opacity:0; filter:drop-shadow(5px 12px 10px #0002); }
+  .lanyard.ready :global(canvas) { opacity:1; }
+  figcaption { text-align:center; font-size:.75rem; }
+  figcaption button { text-decoration:underline; text-underline-offset:.25rem; }
+  .line { justify-content:space-between; padding-bottom:1.1rem; border-bottom:1px solid var(--border); margin-bottom:.65rem; }
+  .location time { display:inline-block; vertical-align:bottom; overflow:hidden; }
+  .location time :global(span) { display:inline-block; }
+  .portfolio :global(svg.lucide) { display:inline-block; vertical-align:middle; }
+  :global(html[data-moving]) .portfolio a:is(:hover,:focus-visible) :global(svg.lucide) { animation:nudge .42s ease-out; }
+  :global(html[data-moving] button[aria-controls="search-dialog"]:is(:hover,:focus-visible) svg) { animation:nudge .42s ease-out; }
+  @keyframes nudge { 45% { transform:translate(2px,-3px) rotate(-10deg); } }
+  .portfolio :global(img:has(+ .sticker-peel[data-ready])) { visibility:hidden; }
+  .portfolio .contact { margin-top:.5rem; }
+  dialog { margin:auto; background:var(--popover); color:var(--foreground); padding:1.6rem; border-radius:1.25rem; text-align:center; font-size:.85rem; }
+  dialog::backdrop { background:#0006; backdrop-filter:blur(5px); }
+  dialog img { margin:auto; border-radius:.6rem; }
+  dialog strong { display:block; margin-top:.6rem; font-size:1.3rem; }
+  dialog a { display:block; color:var(--primary); padding:.55rem 0; }
+  dialog button { position:absolute; right:.4rem; top:.4rem; width:44px; height:44px; cursor:pointer; }
+  details img { width:min(100%,22rem); margin-bottom:.75rem; border-radius:.4rem; }
+  h2 { font-weight:600; font-size:.95rem; color:var(--foreground); }
+  .entry { display:grid; grid-template-columns:5rem 1fr; padding:.65rem 0; gap:.75rem; align-items:baseline; font-size:.98rem; letter-spacing:-.025em; }
+  article { position:relative; padding-right:2.75rem; }
+  summary { position:absolute; top:0; right:0; display:grid; place-items:center; width:2.75rem; height:2.75rem; color:var(--muted-foreground); cursor:pointer; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:'+'; font-size:1.3rem; }
+  details[open] summary::before { content:'−'; }
+  details p { margin:0 0 1rem 5.75rem; max-width:65ch; font-size:.86rem; color:var(--muted-foreground); }
+  @media (hover:hover) and (min-width:721px) {
+    .entry:hover + details:not([open])::details-content { content-visibility:visible; }
+    .entry:hover + details:not([open]) p { position:absolute; bottom:100%; left:4.75rem; margin:0; padding:1rem; width:min(30rem,80%); background:var(--popover); border:1px solid var(--border); box-shadow:0 6px 20px #0002; z-index:2; pointer-events:none; }
+  }
+  .contact { margin-top:2.5rem; }
+  .contact [data-motion] { margin-left:auto; }
+  @media(max-width:640px) {
+    .contact { gap:1rem; }
+    .contact :global(.key-reveal) { order:1; }
+    .contact :global(.key-reveal__text) { font-size:clamp(11px,3.65vw,14px); padding-inline:0; }
+  }
+  @media(max-width:720px) {
+    .hero { grid-template-columns:1fr; margin-bottom:2.75rem; }
+    figure { grid-row:1; }
+    .lanyard { height:clamp(17rem,76vw,21rem); }
+    .intro { padding-top:2.25rem; }
+    h1 { font-size:clamp(2.75rem,12vw,4rem); margin-block:.85rem 1rem; }
+    nav { margin-top:1.45rem; gap:1rem; font-size:.86rem; }
+    .entry { grid-template-columns:3.6rem 1fr; font-size:.88rem; }
+    details p { margin-left:0; }
   }
 </style>

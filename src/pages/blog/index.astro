@@ -7,6 +7,7 @@ import { CATEGORIES } from '../../lib/taxonomy';
 import EditorialCover from '../../components/EditorialCover.astro';
 import PostList from '../../components/PostList.astro';
 import SshSeries from '../../components/SshSeries.astro';
+import ArchiveFilter from '../../components/ArchiveFilter.jsx';
 
 const posts = await getPublishedPosts();
 const picks = editorialPicks.flatMap((pick) => {
@@ -89,8 +90,9 @@ const categorySections = CATEGORIES.map((category) => ({
         <h2 id="archive-heading" class="text-xl font-semibold tracking-tight">Archive</h2>
         <a class="text-xs text-primary hover:underline" href="/categories/">All categories &rarr;</a>
       </div>
+      <ArchiveFilter client:only="react" categories={categorySections.map(({ id }) => id)} />
       {categorySections.map((category, index) => (
-        <section class="mb-8" aria-labelledby={`category-${category.id}`}>
+        <section class="mb-8" data-category={category.id} aria-labelledby={`category-${category.id}`}>
           <header class="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-2 border-t border-border py-4 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:gap-3 sm:py-5">
             <span class="text-[11px] text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
             <div>
@@ -125,5 +127,8 @@ const categorySections = CATEGORIES.map((category) => ({
     hyphens: none;
   }
   section[id] { scroll-margin-top: 5rem; }
+  @media(max-width:420px) {
+    #archive :global(.rubber-segment__item) { font-size:clamp(10px,3.25vw,13px); padding-inline:1.75vw; }
+  }
   nav a:hover { text-decoration: underline; text-underline-offset: .25em; }
 </style>
