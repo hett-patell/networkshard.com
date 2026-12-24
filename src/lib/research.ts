@@ -50,7 +50,7 @@ export const recognition = [
   {
     date: '2026-05',
     title: 'NASA · Letter of Recognition',
-    detail: 'NASA acknowledged my report under its Vulnerability Disclosure Policy.',
+    detail: 'Listed in NASA\'s Bugcrowd Vulnerability Disclosure Program Hall of Fame; NASA acknowledged my report with a Letter of Recognition.',
     href: '/NASA-LOR.pdf',
     source: 'Letter (PDF)',
   },
